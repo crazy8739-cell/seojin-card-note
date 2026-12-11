@@ -906,6 +906,144 @@
 
   function disablePcQhdScalingOnTablet() {
     document.documentElement.style.zoom = '1';
+  }
+
+  function closeTabletDrawer() {
+    document.body.classList.remove('tablet-drawer-open');
+  }
+
+  function toggleTabletDrawer() {
+    document.body.classList.toggle('tablet-drawer-open');
+  }
+
+  function syncTabletTopbarStats() {
+    const vaultBtn = document.getElementById('tablet-top-vault-btn');
+    if (!vaultBtn) return;
+    const isVaultTab = typeof currentTab !== 'undefined' && currentTab === 'vault';
+    const noteCnt = typeof state === 'object' && state?.seojinVault?.notes ? state.seojinVault.notes.length : 0;
+    vaultBtn.classList.toggle('vault-is-active', Boolean(isVaultTab));
+    vaultBtn.classList.toggle('vault-has-note', noteCnt > 0);
+    vaultBtn.textContent = noteCnt > 0 ? `💌 ${noteCnt}통` : '🔐 금고';
+
+    document.querySelectorAll('.mobile-bottom-nav .mob-nav-item').forEach((btn) => {
+      const tab = btn.getAttribute('data-mob-tab');
+      const isActive = typeof currentTab !== 'undefined' && currentTab === tab;
+      btn.classList.toggle('is-active', Boolean(isActive));
+    });
+  }
+
+  function injectTopbarAndBackdrop() {
+    if (!document.getElementById('tablet-topbar')) {
+      const topbar = document.createElement('header');
+      topbar.id = 'tablet-topbar';
+      topbar.className = 'tablet-topbar';
+      topbar.innerHTML = `
+        <div class="flex items-center gap-2 min-w-0">
+          <button type="button" id="tablet-menu-toggle-btn" onclick="window.__toggleTabletDrawer && window.__toggleTabletDrawer()"
+            class="px-3 py-1.5 rounded-xl bg-sky-500/20 border border-sky-400/50 text-sky-200 text-xs font-extrabold cursor-pointer shrink-0">
+            ☰ 메뉴
+          </button>
+          <span class="tablet-topbar-title-full text-sm font-extrabold text-white truncate">서진이의 만능 카드 노트</span>
+          <span class="tablet-topbar-title-short text-xs font-extrabold text-white truncate">만능 카드 노트</span>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button type="button" onclick="if(typeof switchTab==='function') switchTab('dailyHub')"
+            class="px-2.5 py-1.5 rounded-xl bg-emerald-500/20 border border-emerald-400/50 text-emerald-200 text-xs font-extrabold cursor-pointer">
+            🌟 미션
+          </button>
+          <button type="button" onclick="if(typeof switchTab==='function') switchTab('album')"
+            class="px-2.5 py-1.5 rounded-xl bg-amber-500/20 border border-amber-400/50 text-amber-200 text-xs font-extrabold cursor-pointer">
+            🃏 앨범
+          </button>
+          <button type="button" id="tablet-top-vault-btn" onclick="if(typeof switchTab==='function') switchTab('vault')"
+            class="px-2.5 py-1.5 rounded-xl bg-indigo-500/20 border border-indigo-400/50 text-indigo-200 text-xs font-extrabold cursor-pointer">
+            🔐 금고
+          </button>
+        </div>
+      `;
+      document.body.insertBefore(topbar, document.body.firstChild);
+    }
+
+    if (!document.getElementById('tablet-sidebar-backdrop')) {
+      const backdrop = document.createElement('div');
+      backdrop.id = 'tablet-sidebar-backdrop';
+      backdrop.className = 'tablet-sidebar-backdrop';
+      backdrop.addEventListener('click', closeTabletDrawer);
+      document.body.insertBefore(backdrop, document.body.firstChild);
+    }
+
+    if (!document.getElementById('mobile-bottom-nav')) {
+      const nav = document.createElement('nav');
+      nav.id = 'mobile-bottom-nav';
+      nav.className = 'mobile-bottom-nav';
+      nav.innerHTML = `
+        <button type="button" data-mob-tab="dailyHub" onclick="if(typeof switchTab==='function') switchTab('dailyHub')" class="mob-nav-item flex-1 flex flex-col items-center rounded-xl cursor-pointer">
+          <span>🌟</span><span>미션</span>
+        </button>
+        <button type="button" data-mob-tab="practice" onclick="if(typeof switchTab==='function') switchTab('practice')" class="mob-nav-item flex-1 flex flex-col items-center rounded-xl cursor-pointer">
+          <span>✏️</span><span>공부</span>
+        </button>
+        <button type="button" data-mob-tab="wrong" onclick="if(typeof switchTab==='function') switchTab('wrong')" class="mob-nav-item flex-1 flex flex-col items-center rounded-xl cursor-pointer">
+          <span>📕</span><span>오답</span>
+        </button>
+        <button type="button" data-mob-tab="album" onclick="if(typeof switchTab==='function') switchTab('album')" class="mob-nav-item flex-1 flex flex-col items-center rounded-xl cursor-pointer">
+          <span>🃏</span><span>앨범</span>
+        </button>
+        <button type="button" data-mob-tab="vault" onclick="if(typeof switchTab==='function') switchTab('vault')" class="mob-nav-item flex-1 flex flex-col items-center rounded-xl cursor-pointer">
+          <span>🔐</span><span>금고</span>
+        </button>
+      `;
+      document.body.appendChild(nav);
+    }
+
+    window.__toggleTabletDrawer = toggleTabletDrawer;
+    window.__closeTabletDrawer = closeTabletDrawer;
+  }
+
+  function decorateGugudanForTablet() {
+    const isGugu = typeof gugudanSession !== 'undefined' && Boolean(gugudanSession);
+    document.body.classList.toggle('tablet-gugudan-active', isGugu);
+    if (!isGugu) return;
+    document.querySelectorAll('#main-stage button').forEach((btn) => {
+      const txt = (btn.textContent || '').trim();
+      if (/^[0-9]$/.test(txt) || txt.includes('지우기') || txt.includes('확인')) {
+        btn.classList.add('gugudan-tablet-numpad-btn');
+      }
+    });
+  }
+
+  function bindInstantGugudanNumpadTouch() {
+    document.addEventListener('pointerdown', (e) => {
+      const btn = e.target.closest('.gugudan-tablet-numpad-btn');
+      if (btn) btn.classList.add('is-pressed');
+    }, { passive: true });
+    const clearPress = () => {
+      document.querySelectorAll('.gugudan-tablet-numpad-btn.is-pressed').forEach((b) => b.classList.remove('is-pressed'));
+    };
+    window.addEventListener('pointerup', clearPress, { passive: true });
+    window.addEventListener('pointercancel', clearPress, { passive: true });
+  }
+
+  function bindKeyboardAutoScroll() {
+    document.addEventListener('focusin', (e) => {
+      if (!document.documentElement.classList.contains('is-tablet-device')) return;
+      const target = e.target;
+      if (target && /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)) {
+        setTimeout(() => {
+          try { target.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch {}
+        }, 250);
+      }
+    });
+  }
+
+  function bindPackRipTouchGuard() {
+    document.addEventListener('touchmove', (e) => {
+      if (e.target.closest('#pack-rip-strip, .pack-rip-wrapper')) {
+        e.preventDefault();
+      }
+    }, { passive: false });
+  }
+
   let albumToolsDrawerOpen = false;
   let isOrganizingAlbumUI = false;
   const TIER_PILL_LABELS = new Set(['전체', 'UR', 'SAR', 'SR', 'AR', 'RR', 'R', 'U', 'C']);
