@@ -168,9 +168,9 @@
           left: auto !important;
           bottom: auto !important;
           z-index: 30 !important;
-          width: 254px !important;
-          min-width: 254px !important;
-          max-width: 254px !important;
+          width: clamp(296px, 27vw, 326px) !important;
+          min-width: 296px !important;
+          max-width: 326px !important;
           height: calc(100dvh - 44px - env(safe-area-inset-top, 0px)) !important;
           min-height: 0 !important;
           overflow-y: auto !important;
@@ -188,9 +188,23 @@
           font-size: 11px !important;
         }
         html.is-tablet-device #sidebar-nav .nav-btn {
-          padding: 7px 10px !important;
-          font-size: 13px !important;
-          line-height: 1.28 !important;
+          padding: 6px 10px !important;
+          font-size: 12.5px !important;
+          line-height: 1.25 !important;
+          gap: 6px !important;
+        }
+        html.is-tablet-device #sidebar-nav .nav-btn > span:first-child {
+          display: inline-flex !important;
+          align-items: center !important;
+          gap: 6px !important;
+          white-space: nowrap !important;
+          min-width: 0 !important;
+        }
+        html.is-tablet-device #sidebar-nav .nav-badge {
+          white-space: nowrap !important;
+          flex-shrink: 0 !important;
+          font-size: 10.5px !important;
+          padding: 2px 6px !important;
         }
         html.is-tablet-device main {
           flex: 1 1 auto !important;
