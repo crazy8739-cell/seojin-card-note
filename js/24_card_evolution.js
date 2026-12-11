@@ -89,6 +89,56 @@
     return null;
   }
 
+  // 기존/신규 오답 데이터에서 풀이 소요 시간(ms)을 폭넓게 추출
+  function getWrongElapsedMs(w) {
+    if (!w || typeof w !== 'object') return 0;
+    const msCandidates = [w.elapsedMs, w.timeMs, w.spentMs, w.durationMs, w.responseMs, w.solveMs, w.answerMs];
+    for (const v of msCandidates) {
+      const n = Number(v);
+      if (Number.isFinite(n) && n > 0) return n;
+    }
+    const secCandidates = [w.elapsedSec, w.timeSec, w.spentSec, w.durationSec, w.seconds];
+    for (const v of secCandidates) {
+      const n = Number(v);
+      if (Number.isFinite(n) && n > 0) return Math.round(n * 1000);
+    }
+    return 0;
+  }
+
+  function formatSecBrief(ms) {
+    const n = Number(ms);
+    if (!Number.isFinite(n) || n <= 0) return '';
+    return `${(n / 1000).toFixed(1)}초`;
+  }
+
+  // 눌렀던 오답을 "N번 · 보기 내용" 형태로 깔끔하게 포맷 (번호 미저장 시 choices에서 자동 역추적)
+  function formatWrongChoiceDisplay(w, overrideAns = null, overrideIdx = null) {
+    if (!w || typeof w !== 'object') return '';
+    const rawText = String(
+      overrideAns !== null && overrideAns !== undefined
+        ? overrideAns
+        : (w.userAnswer || w.selectedAnswer || w.wrongAnswer || w.pickedAnswer || w.myAnswer || '')
+    ).trim();
+    if (!rawText || rawText === 'undefined' || rawText === 'null') return '';
+    if (/^\d+번/.test(rawText)) return rawText;
+
+    let idx = null;
+    const idxCandidates = overrideIdx !== null && overrideIdx !== undefined
+      ? [overrideIdx]
+      : [w.selectedIdx, w.userChoiceIdx, w.userAnswerIdx, w.pickedIdx, w.chosenIdx, w.wrongChoiceIdx, w.selected];
+    for (const c of idxCandidates) {
+      if (typeof c === 'number' && !Number.isNaN(c) && c >= 0) {
+        idx = c;
+        break;
+      }
+    }
+    if (idx === null && Array.isArray(w.choices) && w.choices.length > 0) {
+      const found = w.choices.findIndex((ch) => String(ch || '').trim() === rawText);
+      if (found >= 0) idx = found;
+    }
+    return idx !== null ? `${idx + 1}번 · ${rawText}` : rawText;
+  }
+
   function shuffleList(arr) {
     const a = [...arr];
     for (let i = a.length - 1; i > 0; i--) {
@@ -357,49 +407,49 @@
           prev.answerIdx = raw.answer;
           prev.correctAnswer = raw.correctAnswer;
         }
+        if (!getWrongElapsedMs(prev) && getWrongElapsedMs(raw)) {
+          prev.elapsedMs = getWrongElapsedMs(raw);
+        }
+        if (!prev.userAnswer && raw.userAnswer) {
+          prev.userAnswer = raw.userAnswer;
+          if (typeof raw.selectedIdx === 'number') prev.selectedIdx = raw.selectedIdx;
+        }
+        const combinedWrongHist = [
+          ...(Array.isArray(prev.wrongHistory) ? prev.wrongHistory : []),
+          ...(Array.isArray(raw.wrongHistory) ? raw.wrongHistory : []),
+        ].filter((h) => h && typeof h === 'object');
+        if (combinedWrongHist.length > 0) {
+          const histMap = new Map();
+          combinedWrongHist.forEach((h) => histMap.set(`${h.at || 0}_${h.userAnswer || ''}`, h));
+          prev.wrongHistory = Array.from(histMap.values()).sort((a, b) => (a.at || 0) - (b.at || 0)).slice(-10);
+        }
       }
     }
 
     if (changed || deduped.length !== origLen) {
       state.wrongNotes = deduped;
-      try {
-        if (typeof saveState === 'function') saveState();
-      } catch {}
+      if (typeof saveState === 'function') saveState();
     }
   }
 
-  // 기존 오답노트(58개 등)에 이전 규칙으로 쌓여 있던 복습 횟수를 1회에 한해 전부 랜덤 복습 0회로 초기화
+  // 기존 오답노트 항목들을 1회에 한해 랜덤 복습 0회로 자동 초기화
   function migrateExistingWrongNotesToZeroOnce() {
     if (typeof state !== 'object' || !state || !Array.isArray(state.wrongNotes)) return;
-    if (state.wrongRandomCountResetV1) return;
-
+    if (state.wrongReviewZeroMigratedV1) return;
     state.wrongNotes.forEach((w) => {
       if (!w || typeof w !== 'object') return;
       w.reviewCount = 0;
       w.reviewLogs = [];
       w.lastReviewedAt = null;
-      const inferredTs = extractWrongCreatedTs(w);
-      if (inferredTs && !w.createdAt) w.createdAt = inferredTs;
     });
-
-    state.wrongRandomCountResetV1 = true;
-    state._updatedAt = Date.now();
-    try {
-      if (typeof saveState === 'function') saveState();
-      if (window.CloudSync && typeof window.CloudSync.push === 'function') {
-        window.CloudSync.push(false);
-      }
-    } catch {}
+    state.wrongReviewZeroMigratedV1 = true;
+    if (typeof saveState === 'function') saveState();
   }
 
   // ---------------------------------------------------------------------------
-  // 3. 포켓몬 기본 이름 추출 & 3단계 브로드 진화(포켓몬·계열 / 같은 팩 / 미스터리) 매칭 엔진
+  // 3. 포켓몬 이름·진화 계열 정규화 & 상위 등급(RR/AR/SR/SAR) 매칭 인덱스
   // ---------------------------------------------------------------------------
-  const STRIP_PREFIX_RE = /^(?:M|Mega|Alolan|Galarian|Hisuian|Paldean|Origin\s+Forme|Radiant|Shining|Dark|Light|Shadow\s+Rider|Ice\s+Rider|Single\s+Strike|Rapid\s+Strike|Bloodmoon|Teal\s+Mask|Wellspring\s+Mask|Hearthflame\s+Mask|Cornerstone\s+Mask|Flying|Surfing|Detective|Team\s+Rocket's|Cynthia's|N's|Iono's|Lillie's|Marnie's|Hop's|Giovanni's|Brock's|Misty's|Erika's|Blaine's|Lt\.\s*Surge's|Koga's|Sabrina's|Ethan's|Steven's|Arven's|Team\s+Aqua's|Team\s+Magma's|Team\s+Plasma's)\s+/i;
-  const STRIP_SUFFIX_RE = /(?:\s+V-UNION|\s+VMAX|\s+VSTAR|\s+BREAK|\s+LEGEND|\s+Prime|\s+LV\.X|\s+Prism\s+Star|-EX|\s+EX|-GX|\s+GX|\s+ex|\s+V|\s+★|\s+☆|\s+δ|\s+SP|\s+FB|\s+GL|\s+G|\s+C|\s+E4|\s+4|\s+\(Full\s+Art\))$/i;
-
-  // 대표 포켓몬 진화 계통 그룹 (미진화 C/U/R → 최종 진화형 RR/AR/SR/SAR 연결!)
-  const EVOLUTION_FAMILIES = [
+  const POKEMON_EVOLUTION_FAMILIES = [
     ['bulbasaur', 'ivysaur', 'venusaur'],
     ['charmander', 'charmeleon', 'charizard'],
     ['squirtle', 'wartortle', 'blastoise'],
@@ -413,26 +463,16 @@
     ['oddish', 'gloom', 'vileplume', 'bellossom'],
     ['meowth', 'persian', 'perrserker'],
     ['psyduck', 'golduck'],
-    ['mankey', 'primeape', 'annihilape'],
     ['growlithe', 'arcanine'],
     ['poliwag', 'poliwhirl', 'poliwrath', 'politoed'],
     ['abra', 'kadabra', 'alakazam'],
     ['machop', 'machoke', 'machamp'],
     ['geodude', 'graveler', 'golem'],
-    ['ponyta', 'rapidash'],
     ['slowpoke', 'slowbro', 'slowking'],
     ['magnemite', 'magneton', 'magnezone'],
     ['gastly', 'haunter', 'gengar'],
     ['onix', 'steelix'],
-    ['exeggcute', 'exeggutor'],
-    ['cubone', 'marowak'],
-    ['rhyhorn', 'rhydon', 'rhyperior'],
-    ['happiny', 'chansey', 'blissey'],
-    ['horsea', 'seadra', 'kingdra'],
-    ['staryu', 'starmie'],
     ['scyther', 'scizor', 'kleavor'],
-    ['elekid', 'electabuzz', 'electivire'],
-    ['magby', 'magmar', 'magmortar'],
     ['magikarp', 'gyarados'],
     ['eevee', 'vaporeon', 'jolteon', 'flareon', 'espeon', 'umbreon', 'leafeon', 'glaceon', 'sylveon'],
     ['porygon', 'porygon2', 'porygon-z'],
@@ -443,26 +483,18 @@
     ['totodile', 'croconaw', 'feraligatr'],
     ['togepi', 'togetic', 'togekiss'],
     ['mareep', 'flaaffy', 'ampharos'],
-    ['azurill', 'marill', 'azumarill'],
+    ['marill', 'azumarill'],
     ['wooper', 'quagsire', 'clodsire'],
-    ['murkrow', 'honchkrow'],
-    ['misdreavus', 'mismagius'],
     ['sneasel', 'weavile', 'sneasler'],
-    ['teddiursa', 'ursaring', 'ursaluna'],
     ['swinub', 'piloswine', 'mamoswine'],
-    ['houndour', 'houndoom'],
     ['larvitar', 'pupitar', 'tyranitar'],
     ['treecko', 'grovyle', 'sceptile'],
     ['torchic', 'combusken', 'blaziken'],
     ['mudkip', 'marshtomp', 'swampert'],
     ['ralts', 'kirlia', 'gardevoir', 'gallade'],
-    ['slakoth', 'vigoroth', 'slaking'],
     ['aron', 'lairon', 'aggron'],
     ['trapinch', 'vibrava', 'flygon'],
-    ['swablu', 'altaria'],
     ['feebas', 'milotic'],
-    ['shuppet', 'banette'],
-    ['duskull', 'dusclops', 'dusknoir'],
     ['bagon', 'shelgon', 'salamence'],
     ['beldum', 'metang', 'metagross'],
     ['turtwig', 'grotle', 'torterra'],
@@ -474,8 +506,6 @@
     ['snivy', 'servine', 'serperior'],
     ['tepig', 'pignite', 'emboar'],
     ['oshawott', 'dewott', 'samurott'],
-    ['drilbur', 'excadrill'],
-    ['sandile', 'krokorok', 'krookodile'],
     ['zorua', 'zoroark'],
     ['litwick', 'lampent', 'chandelure'],
     ['axew', 'fraxure', 'haxorus'],
@@ -486,12 +516,12 @@
     ['froakie', 'frogadier', 'greninja'],
     ['honedge', 'doublade', 'aegislash'],
     ['goomy', 'sliggoo', 'goodra'],
-    ['noibat', 'noivern'],
     ['rowlet', 'dartrix', 'decidueye'],
     ['litten', 'torracat', 'incineroar'],
     ['popplio', 'brionne', 'primarina'],
     ['rockruff', 'lycanroc'],
     ['jangmo-o', 'hakamo-o', 'kommo-o'],
+    ['cosmog', 'cosmoem', 'solgaleo', 'lunala'],
     ['grookey', 'thwackey', 'rillaboom'],
     ['scorbunny', 'raboot', 'cinderace'],
     ['sobble', 'drizzile', 'inteleon'],
@@ -503,17 +533,15 @@
     ['sprigatito', 'floragato', 'meowscarada'],
     ['fuecoco', 'crocalor', 'skeledirge'],
     ['quaxly', 'quaxwell', 'quaquaval'],
-    ['pawmi', 'pawmo', 'pawmot'],
     ['charcadet', 'armarouge', 'ceruledge'],
     ['tinkatink', 'tinkatuff', 'tinkaton'],
-    ['finizen', 'palafin'],
     ['frigibax', 'arctibax', 'baxcalibur'],
     ['gimmighoul', 'gholdengo'],
   ];
 
   const POKEMON_TO_FAMILY_ID = new Map();
-  EVOLUTION_FAMILIES.forEach((group, idx) => {
-    group.forEach((name) => POKEMON_TO_FAMILY_ID.set(name, idx));
+  POKEMON_EVOLUTION_FAMILIES.forEach((fam, idx) => {
+    fam.forEach((name) => POKEMON_TO_FAMILY_ID.set(name, idx));
   });
 
   function extractBasePokemonKeys(rawName) {
@@ -524,23 +552,10 @@
 
     for (const part of parts) {
       let s = part.trim();
-      for (let i = 0; i < 4; i++) {
-        const next = s.replace(STRIP_PREFIX_RE, '').replace(STRIP_SUFFIX_RE, '').trim();
-        if (next === s) break;
-        s = next;
-      }
-      s = s.replace(/\([^)]*\)/g, '').replace(/[’']/g, "'").trim().toLowerCase();
-      if (s && s.length >= 2) {
-        keys.push(s);
-        // 소유격·접두사 뒤에 붙은 핵심 포켓몬 이름 토큰도 보조 키로 등록
-        const words = s.split(/\s+/).filter((w) => w.length >= 3);
-        if (words.length >= 2) {
-          const lastWord = words[words.length - 1];
-          if (POKEMON_TO_FAMILY_ID.has(lastWord) || (typeof POKEMON_NAME_KO === 'object' && POKEMON_NAME_KO && POKEMON_NAME_KO[lastWord])) {
-            keys.push(lastWord);
-          }
-        }
-      }
+      s = s.replace(/^(M|Mega|Alolan|Galarian|Hisuian|Paldean|Origin Forme|Radiant|Shining|Dark|Light|Shadow Rider|Ice Rider|Single Strike|Rapid Strike|Bloodmoon|Teal Mask|Wellspring Mask|Hearthflame Mask|Cornerstone Mask|Team Rocket's|Cynthia's|N's|Iono's|Lillie's|Marnie's|Hop's|Giovanni's|Brock's|Misty's|Erika's|Rocket's|Blaine's|Sabrina's|Lt\. Surge's|Koga's)\s+/i, '');
+      s = s.replace(/(\s+V-UNION|\s+VMAX|\s+VSTAR|\s+BREAK|\s+LEGEND|\s+Prime|\s+LV\.X|\s+Prism Star|-EX|\s+EX|-GX|\s+GX|\s+ex|\s+V|\s+★|\s+δ)$/i, '');
+      s = s.replace(/\(.*?\)/g, '').trim().toLowerCase();
+      if (s) keys.push(s);
     }
     return Array.from(new Set(keys));
   }
@@ -836,7 +851,8 @@
         question: w.question,
         highlight: w.highlight || null,
         flagCode: w.flagCode || null,
-        subBox: w.subBox || null,
+        passage: w.passage || null,
+        subBox: w.subBox || w.passage || null,
         inputType: w.inputType,
         correctText: w.correctText || w.correctAnswer,
         acceptAnswers: Array.isArray(w.acceptAnswers) ? [...w.acceptAnswers] : [w.correctText || w.correctAnswer],
@@ -857,7 +873,8 @@
         question: w.question,
         highlight: w.highlight || null,
         flagCode: w.flagCode || null,
-        subBox: w.subBox || null,
+        passage: w.passage || null,
+        subBox: w.subBox || w.passage || null,
         choices: mixed.choices,
         answer: mixed.answer,
         explain: w.explain,
@@ -931,9 +948,10 @@
   // 오답노트 문제 1개 정답 처리:
   // - 미복습 첫 풀이('unreviewed'): 복습 완료(reviewed=true)만 처리하고 복습 횟수는 0회 유지
   // - 랜덤 복습('random'): 1회 -> 2회 -> 3회 카운팅 & 복습 로그 기록 & 진화 에너지 충전(10문제 = 진화권 1회)
-  function rewardWrongNoteSolve(wrongNoteId, reviewKind = 'unreviewed') {
+  function rewardWrongNoteSolve(wrongNoteId, reviewKind = 'unreviewed', elapsedMs = 0) {
     const today = typeof getTodayKey === 'function' ? getTodayKey() : new Date().toISOString().slice(0, 10);
     const isRandomReview = reviewKind === 'random';
+    const cleanElapsedMs = Number.isFinite(Number(elapsedMs)) && Number(elapsedMs) > 0 ? Math.round(Number(elapsedMs)) : 0;
     let note = null;
     if (wrongNoteId && Array.isArray(state?.wrongNotes)) {
       note = state.wrongNotes.find((w) => w.id === wrongNoteId) || null;
@@ -945,6 +963,7 @@
         normalizeWrongNoteReviewCount(note);
         note.reviewed = true;
         note.firstClearedAt = note.firstClearedAt || Date.now();
+        if (cleanElapsedMs > 0) note.firstClearMs = cleanElapsedMs;
         if (!Array.isArray(note.reviewedDates)) note.reviewedDates = [];
         if (!note.reviewedDates.includes(today)) note.reviewedDates.push(today);
       }
@@ -980,6 +999,7 @@
         label: formatFullDateTime(nowTs),
         source: '랜덤',
         at: nowTs,
+        elapsedMs: cleanElapsedMs || null,
       });
       note.reviewLogs = note.reviewLogs.slice(-MAX_COUNTED_REVIEWS);
     }
@@ -1098,6 +1118,21 @@
       window.CloudSync.push(false);
     }
     if (typeof showToast === 'function') showToast('🔄 전체 오답 문제의 랜덤 복습 횟수를 0회로 초기화했어요!', 'sky');
+    if (typeof renderStage === 'function') renderStage();
+  };
+
+  window.deleteWrongNoteItemAdmin = function (encodedId) {
+    if (!wrongAdminMode || !Array.isArray(state?.wrongNotes)) return;
+    const id = decodeURIComponent(encodedId);
+    const beforeLen = state.wrongNotes.length;
+    state.wrongNotes = state.wrongNotes.filter((w) => w.id !== id);
+    if (state.wrongNotes.length === beforeLen) return;
+
+    if (typeof saveState === 'function') saveState();
+    if (window.CloudSync && typeof window.CloudSync.push === 'function') {
+      window.CloudSync.push(false);
+    }
+    if (typeof showToast === 'function') showToast('🗑️ 선택한 오답노트 항목을 삭제했어요.', 'sky');
     if (typeof renderStage === 'function') renderStage();
   };
 
@@ -1660,8 +1695,11 @@
     }).join('');
 
     const rows = [];
+    const wrongMs = getWrongElapsedMs(w);
+    const wrongSecStr = formatSecBrief(wrongMs);
+    const wrongChoiceStr = formatWrongChoiceDisplay(w);
 
-    // 1) 오답 발생 일시 (날짜 + 시:분)
+    // 1) 오답 발생 일시 + 소요 시간 + 눌렀던 오답
     const wrongTs = extractWrongCreatedTs(w);
     const wrongTimeStr = wrongTs
       ? formatFullDateTime(wrongTs)
@@ -1669,38 +1707,70 @@
     rows.push(`
       <div class="flex items-center justify-between gap-2 text-[11px] font-bold">
         <span class="text-rose-500 shrink-0">📌 오답</span>
-        <span class="opacity-85 tabular-nums">${escapeHtml(wrongTimeStr)}</span>
+        <span class="opacity-90 tabular-nums text-right">${escapeHtml(wrongTimeStr)}${wrongSecStr ? ` <span class="text-indigo-400 font-extrabold">(${escapeHtml(wrongSecStr)})</span>` : ''}</span>
       </div>
     `);
+    if (w.reviewed && wrongChoiceStr) {
+      rows.push(`
+        <div class="text-[10.5px] font-bold text-rose-400 pl-3 truncate" title="${escapeHtml(wrongChoiceStr)}">
+          ↳ 선택: ${escapeHtml(wrongChoiceStr)}
+        </div>
+      `);
+    }
 
-    // 2) 미복습 1차 해결 일시
+    // 1-2) 재오답 이력(2회 이상 틀린 기록이 있는 경우 최근 2건 표시)
+    const retryWrongs = Array.isArray(w.wrongHistory) ? w.wrongHistory.slice(1).slice(-2) : [];
+    retryWrongs.forEach((rw) => {
+      const rwTime = rw.at ? formatFullDateTime(rw.at) : '';
+      const rwSec = formatSecBrief(rw.elapsedMs);
+      const rwChoice = w.reviewed ? formatWrongChoiceDisplay(w, rw.userAnswer, rw.selectedIdx) : '';
+      rows.push(`
+        <div class="flex items-center justify-between gap-2 text-[10.5px] font-bold">
+          <span class="text-rose-400 shrink-0">❌ 재오답</span>
+          <span class="opacity-85 tabular-nums text-right">${escapeHtml(rwTime)}${rwSec ? ` <span class="text-indigo-400 font-extrabold">(${escapeHtml(rwSec)})</span>` : ''}</span>
+        </div>
+      `);
+      if (rwChoice) {
+        rows.push(`
+          <div class="text-[10px] font-bold text-rose-400/90 pl-3 truncate" title="${escapeHtml(rwChoice)}">
+            ↳ 선택: ${escapeHtml(rwChoice)}
+          </div>
+        `);
+      }
+    });
+
+    // 2) 미복습 1차 해결 일시 + 소요 시간
     if (w.reviewed) {
       const clearTimeStr = w.firstClearedAt
         ? formatFullDateTime(w.firstClearedAt)
         : (Array.isArray(w.reviewedDates) && w.reviewedDates.length > 0
           ? `${formatDateOnlyFull(w.reviewedDates[0])} --:--`
           : '해결 완료');
+      const clearSecStr = formatSecBrief(w.firstClearMs);
       rows.push(`
         <div class="flex items-center justify-between gap-2 text-[11px] font-bold">
           <span class="text-sky-500 shrink-0">✅ 1차</span>
-          <span class="opacity-85 tabular-nums">${escapeHtml(clearTimeStr)}</span>
+          <span class="opacity-90 tabular-nums text-right">${escapeHtml(clearTimeStr)}${clearSecStr ? ` <span class="text-sky-400 font-extrabold">(${escapeHtml(clearSecStr)})</span>` : ''}</span>
         </div>
       `);
     }
 
-    // 3) 랜덤 복습 1~3회 상세 일시 로그
-    const logs = Array.isArray(w.reviewLogs) && w.reviewLogs.length > 0 ? w.reviewLogs : [];
+    // 3) 랜덤 복습 1~3회 상세 일시 + 소요 시간 로그
+    const logs = Array.isArray(w.reviewLogs)
+      ? w.reviewLogs.filter((l) => l && typeof l === 'object')
+      : [];
     if (logs.length > 0) {
       logs.forEach((l) => {
         const round = Number(l.round) || 1;
         const rIcon = round >= 3 ? '⭐' : round === 2 ? '🔥' : '🎲';
         const rColor = round >= 3 ? 'text-purple-500' : round === 2 ? 'text-amber-500' : 'text-emerald-500';
         const timeStr = l.at ? formatFullDateTime(l.at) : String(l.label || '').replace(/^관리자\s*/, '');
+        const secStr = formatSecBrief(l.elapsedMs);
         const isAdmin = l.source === '관리자' || String(l.label || '').startsWith('관리자');
         rows.push(`
           <div class="flex items-center justify-between gap-2 text-[11px] font-bold">
             <span class="${rColor} shrink-0">${rIcon} ${round}회${isAdmin ? '<span class="opacity-65 text-[10px]">(관)</span>' : ''}</span>
-            <span class="opacity-90 tabular-nums">${escapeHtml(timeStr)}</span>
+            <span class="opacity-90 tabular-nums text-right">${escapeHtml(timeStr)}${secStr ? ` <span class="text-emerald-400 font-extrabold">(${escapeHtml(secStr)})</span>` : ''}</span>
           </div>
         `);
       });
@@ -1737,13 +1807,17 @@
           class="ml-0.5 px-1.5 h-6 rounded-md bg-slate-500/20 hover:bg-slate-500/35 border border-slate-400/40 text-[10px] font-extrabold cursor-pointer">
           ${w.reviewed ? '미복습' : '완료'}
         </button>
+        <button type="button" onclick="deleteWrongNoteItemAdmin('${encId}')" title="이 오답 삭제"
+          class="px-1.5 h-6 rounded-md bg-rose-500/20 hover:bg-rose-500/40 border border-rose-400/50 text-rose-500 text-[10px] font-extrabold cursor-pointer">
+          🗑️
+        </button>
       </div>
     ` : '';
 
     return `
-      <div class="shrink-0 w-full sm:w-auto sm:min-w-[218px] px-3.5 py-2.5 rounded-2xl border ${wrongAdminMode ? 'border-amber-400/60 bg-amber-500/10' : 'border-slate-300/40 bg-slate-500/10'} flex flex-col gap-1.5">
+      <div class="shrink-0 w-full sm:w-auto sm:min-w-[248px] sm:max-w-[275px] px-3.5 py-2.5 rounded-2xl border ${wrongAdminMode ? 'border-amber-400/60 bg-amber-500/10' : 'border-slate-300/40 bg-slate-500/10'} flex flex-col gap-1.5">
         <div class="flex items-center justify-between gap-2 pb-1 border-b border-slate-400/25">
-          <span class="text-[11px] font-extrabold opacity-85">📋 복습 로그 · ${rc}/${MAX_COUNTED_REVIEWS}</span>
+          <span class="text-[11px] font-extrabold opacity-85">📋 상세 복습 로그 · ${rc}/${MAX_COUNTED_REVIEWS}</span>
           <span class="flex items-center gap-1">${dotsHtml}</span>
         </div>
         <div class="space-y-1 leading-tight">
@@ -1785,9 +1859,10 @@
   };
 
   function renderEnhancedWrongNotes(root) {
-    migrateExistingWrongNotesToZeroOnce();
-    sanitizeAndDeduplicateWrongNotes();
-    ensurePokemonPoolLoadedForEvo();
+    try { migrateExistingWrongNotesToZeroOnce(); } catch (e) { console.warn('[CardEvolution] migrate skip:', e); }
+    try { sanitizeAndDeduplicateWrongNotes(); } catch (e) { console.warn('[CardEvolution] sanitize skip:', e); }
+    try { ensurePokemonPoolLoadedForEvo(); } catch (e) { console.warn('[CardEvolution] pool load skip:', e); }
+
     const notes = Array.isArray(state?.wrongNotes) ? state.wrongNotes : [];
     const unrevCount = notes.filter((n) => !n.reviewed).length;
     const revCount = notes.length - unrevCount;
@@ -1796,8 +1871,14 @@
 
     const ev = ensureCardEvoState();
     const evoPct = Math.min(100, Math.round((ev.progress / EVO_TARGET_PER_TICKET) * 100));
-    const poolReady = getCardPoolSafe().length > 0;
-    const evolvableCount = poolReady ? getEvolvableOwnedCards().length : 0;
+    let poolReady = false;
+    let evolvableCount = 0;
+    try {
+      poolReady = getCardPoolSafe().length > 0;
+      evolvableCount = poolReady ? getEvolvableOwnedCards().length : 0;
+    } catch (e) {
+      console.warn('[CardEvolution] 진화 후보 계산 경고:', e);
+    }
     const evolvableText = poolReady ? `진화 가능 ${evolvableCount}종` : '도감 불러오는 중...';
 
     root.innerHTML = `
@@ -1929,8 +2010,15 @@
                 }
 
                 const metaParts = [w.type || ''].filter(Boolean);
-                const cleanUserAns = String(w.userAnswer || '').trim();
+                const wrongChoiceDisp = formatWrongChoiceDisplay(w);
+                const wrongElapsedDisp = formatSecBrief(getWrongElapsedMs(w));
                 const cleanExplain = cleanExplainText(w.explain);
+                let logBoxHtml = '';
+                try {
+                  logBoxHtml = buildWrongReviewLogHtml(w, rc);
+                } catch (e) {
+                  console.warn('[CardEvolution] 복습 로그 렌더 경고:', e);
+                }
 
                 return `
                   <div class="p-4 rounded-2xl border ${w.reviewed ? 'bg-emerald-50/35 border-emerald-200' : 'bg-rose-50/40 border-rose-200'} flex items-center justify-between gap-3 sm:gap-4 flex-wrap sm:flex-nowrap">
@@ -1938,20 +2026,22 @@
                       <div class="flex items-center gap-2 flex-wrap mb-1">
                         <span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold ${revBadgeCls}">${revBadgeLabel}</span>
                         ${metaParts.length > 0 ? `<span class="text-xs font-extrabold text-slate-500">${escapeHtml(metaParts.join(' · '))}</span>` : ''}
+                        ${w.reviewed && wrongChoiceDisp ? `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-rose-100 text-rose-700 border border-rose-200">❌ 누른 오답: ${escapeHtml(wrongChoiceDisp)}</span>` : ''}
+                        ${wrongElapsedDisp ? `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-indigo-100 text-indigo-700 border border-indigo-200">⏱️ ${escapeHtml(wrongElapsedDisp)} 소요</span>` : ''}
                       </div>
                       <div class="text-base font-extrabold text-slate-800 leading-snug">
                         ${w.question} ${w.highlight ? `<span class="text-skyNote-600">[${escapeHtml(w.highlight)}]</span>` : ''}
                       </div>
                       ${w.reviewed ? `
                         <div class="text-sm font-bold text-slate-600 mt-1">
-                          ${cleanUserAns ? `내 답: <span class="text-rose-600 line-through">${escapeHtml(cleanUserAns)}</span> → ` : ''}정답: <span class="text-emerald-700">${escapeHtml(w.correctAnswer)}</span>
+                          정답: <span class="text-emerald-700">${escapeHtml(w.correctAnswer)}</span>
                         </div>
                         ${cleanExplain ? `<div class="text-xs font-bold text-slate-500 mt-1 leading-relaxed">${cleanExplain}</div>` : ''}
                       ` : `
-                        <div class="text-xs font-extrabold text-amber-600 mt-1.5">🔒 미복습 문제 — 다시 풀어 맞혀야 정답과 해설이 공개돼요!</div>
+                        <div class="text-xs font-extrabold text-amber-600 mt-1.5">🔒 미복습 문제 — 다시 풀어 맞혀야 누른 오답 · 정답 · 해설이 공개돼요!</div>
                       `}
                     </div>
-                    ${buildWrongReviewLogHtml(w, rc)}
+                    ${logBoxHtml}
                   </div>
                 `;
               }).join('')}
@@ -2029,7 +2119,9 @@
           q._evoCounted = true;
           if (!wasRetrying || !q._evoFirstCredited) {
             q._evoFirstCredited = true;
-            rewardWrongNoteSolve(q.wrongNoteId, s.wrongReviewKind || 'unreviewed');
+            const respObj = s.responses && typeof s.responses.get === 'function' ? s.responses.get(q) : null;
+            const solveMs = q.elapsedMs || respObj?.elapsedMs || 0;
+            rewardWrongNoteSolve(q.wrongNoteId, s.wrongReviewKind || 'unreviewed', solveMs);
           }
         }
         return res;
@@ -2040,10 +2132,29 @@
 
   window.CardEvolution = {
     openLab: () => window.openCardEvolutionLabModal(),
+    renderWrongNotes: (root) => renderEnhancedWrongNotes(root),
     getEvolvableCount: () => getEvolvableOwnedCards().length,
     getState: () => ensureCardEvoState(),
     sanitizeWrongNotes: sanitizeAndDeduplicateWrongNotes,
   };
+
+  function bootCardEvolutionModule() {
+    try {
+      ensureCardEvoState();
+      migrateExistingWrongNotesToZeroOnce();
+      sanitizeAndDeduplicateWrongNotes();
+      injectEvolutionCss();
+      hookEvolutionAndWrongNotes();
+      if (typeof currentTab !== 'undefined' && currentTab === 'wrong' && !(typeof quizSession !== 'undefined' && quizSession) && typeof renderStage === 'function') {
+        renderStage();
+      }
+    } catch (err) {
+      console.error('[CardEvolution] 초기화 오류:', err);
+    }
+  }
+
+  // load 이벤트를 기다리지 않고 스크립트 로드 즉시 훅 등록 (외부 리소스 지연·순서 꼬임 방지)
+  bootCardEvolutionModule();
 
   window.addEventListener('seojin:cloud-synced', () => {
     migrateExistingWrongNotesToZeroOnce();
@@ -2053,18 +2164,6 @@
     }
   });
 
-  window.addEventListener('load', () => {
-    try {
-      ensureCardEvoState();
-      migrateExistingWrongNotesToZeroOnce();
-      sanitizeAndDeduplicateWrongNotes();
-      injectEvolutionCss();
-      hookEvolutionAndWrongNotes();
-      if (typeof currentTab !== 'undefined' && currentTab === 'wrong' && typeof renderStage === 'function') {
-        renderStage();
-      }
-    } catch (err) {
-      console.error('[CardEvolution] 초기화 오류:', err);
-    }
-  });
+  window.addEventListener('DOMContentLoaded', bootCardEvolutionModule);
+  window.addEventListener('load', bootCardEvolutionModule);
 })();

@@ -499,9 +499,22 @@
       const resolvedCorrect = isDirectInput
         ? (q.correctText || '')
         : (hasValidChoiceAns ? q.choices[q.answer] : (q.correctAnswer || ''));
+      const selectedIdx = !isDirectInput && typeof s.selected === 'number' && s.selected >= 0 ? s.selected : null;
       const resolvedUser = isDirectInput
-        ? `"${userWrongText}"`
-        : (Array.isArray(q.choices) && q.choices[s.selected] !== undefined ? q.choices[s.selected] : '');
+        ? String(userWrongText || '').trim()
+        : (selectedIdx !== null && Array.isArray(q.choices) && q.choices[selectedIdx] !== undefined ? q.choices[selectedIdx] : '');
+      const respObj = s.responses && typeof s.responses.get === 'function' ? s.responses.get(q) : null;
+      const elapsedMs = typeof q.elapsedMs === 'number' && q.elapsedMs > 0
+        ? q.elapsedMs
+        : (typeof respObj?.elapsedMs === 'number' && respObj.elapsedMs > 0 ? respObj.elapsedMs : 0);
+
+      const attemptEntry = {
+        at: nowTs,
+        userAnswer: resolvedUser,
+        selectedIdx,
+        elapsedMs,
+        isRetry: s.mode === 'wrong',
+      };
 
       // 1) 이미 오답노트에 있는 문제(재도전 중 오답 또는 동일 문제 재오답)는 새로 만들지 않고 기존 항목만 갱신
       const normQ = String(q.question || '').trim();
@@ -521,6 +534,15 @@
         if (!existing.createdAt) existing.createdAt = nowTs;
         existing.reviewed = false;
         if (resolvedUser) existing.userAnswer = resolvedUser;
+        if (selectedIdx !== null) {
+          existing.selectedIdx = selectedIdx;
+          existing.userChoiceIdx = selectedIdx;
+        }
+        if (elapsedMs > 0) existing.elapsedMs = elapsedMs;
+        if (!Array.isArray(existing.wrongHistory)) existing.wrongHistory = [];
+        existing.wrongHistory.push(attemptEntry);
+        existing.wrongHistory = existing.wrongHistory.slice(-10);
+
         // 정상적인 보기·정답이 있을 때만 갱신 (깨진 undefined 값으로 기존 정답을 덮어쓰지 않음)
         if (hasValidChoiceAns) {
           existing.choices = [...q.choices];
@@ -539,7 +561,7 @@
       // 2) 오답노트 복습 모드에서 원본 ID가 있는데 못 찾은 경우에도 중복 추가 방지
       if (s.mode === 'wrong' && q.wrongNoteId) return;
 
-      // 3) 완전히 새로운 오답만 신규 등록 (answer와 answerIdx 모두 저장해 호환성 100% 보장)
+      // 3) 완전히 새로운 오답만 신규 등록 (answer/answerIdx, 선택한 보기 번호, 소요 시간 모두 저장)
       state.wrongNotes.unshift({
         id: `w_${nowTs}_${Math.random().toString(36).slice(2, 6)}`,
         date: todayDate,
@@ -551,6 +573,10 @@
         flagCode: q.flagCode || null,
         correctAnswer: resolvedCorrect,
         userAnswer: resolvedUser,
+        selectedIdx,
+        userChoiceIdx: selectedIdx,
+        elapsedMs,
+        wrongHistory: [attemptEntry],
         explain: q.explain,
         hanjaChar: q.hanjaChar || null,
         engWord: q.engWord || null,
@@ -560,7 +586,9 @@
         choices: q.choices ? [...q.choices] : null,
         answer: hasValidChoiceAns ? q.answer : null,
         answerIdx: hasValidChoiceAns ? q.answer : null,
-        subBox: q.subBox || null,
+        passage: q.passage || null,
+        subBox: q.subBox || q.passage || null,
+        dailyModule: q.dailyModule || null,
         inputType: q.inputType || null,
         correctText: q.correctText || null,
         acceptAnswers: q.acceptAnswers ? [...q.acceptAnswers] : null,
@@ -630,9 +658,8 @@
             state.dailyPending ||= {};
             state.dailyPending[q.dailyKey] = { question: { ...q }, nextDue: addDaysKey(1) };
           }
-          if (!q.dailyKey) {
-            upsertWrongNoteItem(q, s, isDirectInput, userWrongText);
-          }
+          // 일반 과목뿐만 아니라 오늘의 데일리 미션·데일리 시험 오답도 모두 오답노트에 등록
+          upsertWrongNoteItem(q, s, isDirectInput, userWrongText);
         }
         if (typeof saveState === 'function') saveState();
       }
@@ -851,6 +878,22 @@
     }
 
     function renderWrongNotes(root) {
+      // 카드 진화·복습 로그 플러그인(24_card_evolution.js)이 있으면 항상 업그레이드된 오답노트 렌더링
+      if (window.CardEvolution && typeof window.CardEvolution.renderWrongNotes === 'function') {
+        return window.CardEvolution.renderWrongNotes(root);
+      }
+      // 아직 24_card_evolution.js가 로드되지 않았다면 자동으로 불러와 즉시 재렌더링
+      if (!document.querySelector('script[src*="24_card_evolution.js"]')) {
+        const evoScript = document.createElement('script');
+        evoScript.src = './js/24_card_evolution.js';
+        evoScript.onload = () => {
+          if (typeof currentTab !== 'undefined' && currentTab === 'wrong' && typeof renderStage === 'function') {
+            renderStage();
+          }
+        };
+        document.body.appendChild(evoScript);
+      }
+
       const notes = state.wrongNotes || [];
       const unrevCount = notes.filter(n => !n.reviewed).length;
       const revCount = notes.length - unrevCount;
