@@ -27,23 +27,26 @@
       }
 
       /* 태블릿 & 모바일 공통 상단 1줄 바 (iOS 흐림 번짐 현상 방지를 위해 불투명 배경 사용) */
-      html.is-tablet-device .tablet-topbar {
-        display: flex !important;
-        align-items: center !important;
-        justify-content: space-between !important;
-        flex-wrap: nowrap !important;
-        gap: 8px !important;
-        box-sizing: border-box !important;
-        position: sticky !important;
-        top: 0 !important;
-        z-index: 40 !important;
-        width: 100% !important;
-        padding: calc(10px + env(safe-area-inset-top, 0px)) 14px 10px !important;
-        background: #0f172a !important;
-        border-bottom: 1px solid rgba(56, 189, 248, 0.35) !important;
-        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35) !important;
-        backdrop-filter: none !important;
-        -webkit-backdrop-filter: none !important;
+      html.is-tablet-device .tablet-topbar,
+      @media (max-width: 1024px) {
+        .tablet-topbar {
+          display: flex !important;
+          align-items: center !important;
+          justify-content: space-between !important;
+          flex-wrap: nowrap !important;
+          gap: 8px !important;
+          box-sizing: border-box !important;
+          position: sticky !important;
+          top: 0 !important;
+          z-index: 40 !important;
+          width: 100% !important;
+          padding: calc(10px + env(safe-area-inset-top, 0px)) 14px 10px !important;
+          background: #0f172a !important;
+          border-bottom: 1px solid rgba(56, 189, 248, 0.35) !important;
+          box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35) !important;
+          backdrop-filter: none !important;
+          -webkit-backdrop-filter: none !important;
+        }
       }
 
       body:not(.theme-arcade) .tablet-topbar {
@@ -89,6 +92,34 @@
         padding-bottom: calc(28px + env(safe-area-inset-bottom, 0px)) !important;
         backdrop-filter: none !important;
         -webkit-backdrop-filter: none !important;
+      }
+      @media (max-width: 1024px) {
+        .app-sidebar {
+          position: fixed !important;
+          top: 0 !important;
+          left: 0 !important;
+          bottom: 0 !important;
+          z-index: 60 !important;
+          width: min(310px, 86vw) !important;
+          max-width: 310px !important;
+          height: 100dvh !important;
+          min-height: 100dvh !important;
+          overflow-y: auto !important;
+          -webkit-overflow-scrolling: touch;
+          transform: translateX(-105%) !important;
+          transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1) !important;
+        }
+        body.tablet-drawer-open .app-sidebar {
+          transform: translateX(0) !important;
+          box-shadow: 12px 0 40px rgba(0, 0, 0, 0.48) !important;
+        }
+        .app-shell {
+          display: block !important;
+          max-width: 100% !important;
+        }
+        main {
+          width: 100% !important;
+        }
       }
       html.is-tablet-device body.tablet-drawer-open .app-sidebar {
         transform: translateX(0) !important;
@@ -899,9 +930,13 @@
   function isTabletOrTouchDevice() {
     const ua = navigator.userAgent || '';
     const isIPadDesktopMode = /Macintosh/i.test(ua) && navigator.maxTouchPoints > 1;
-    const isMobileOrTabletUA = /Android|iPad|iPhone|iPod|Tablet|Silk/i.test(ua);
-    const isPrimaryCoarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
-    return isMobileOrTabletUA || isIPadDesktopMode || isPrimaryCoarse || window.innerWidth < 1024;
+    const isMobileOrTabletUA = /Android|iPad|iPhone|iPod|Tablet|Silk|Mobile/i.test(ua);
+    const isPrimaryCoarse = window.matchMedia && (
+      window.matchMedia('(pointer: coarse)').matches ||
+      window.matchMedia('(any-pointer: coarse)').matches
+    );
+    const hasTouchPoints = (navigator.maxTouchPoints || 0) > 0 || ('ontouchstart' in window);
+    return isMobileOrTabletUA || isIPadDesktopMode || isPrimaryCoarse || hasTouchPoints || window.innerWidth <= 1024;
   }
 
   function disablePcQhdScalingOnTablet() {
@@ -1356,8 +1391,8 @@
 
   function bootTabletOptimize() {
     injectTabletStyles();
-    applyDeviceClass();
     injectTopbarAndBackdrop();
+    applyDeviceClass();
     hookAppLifecycle();
     observeAlbumRerenders();
     syncTabletTopbarStats();
