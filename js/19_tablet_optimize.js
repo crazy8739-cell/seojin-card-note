@@ -180,11 +180,41 @@
         html.is-tablet-device .tablet-topbar {
           padding: calc(8px + env(safe-area-inset-top, 0px)) 12px 8px !important;
         }
+        html.is-tablet-device #tablet-menu-toggle-btn,
+        html.is-tablet-device .tablet-sidebar-backdrop {
+          display: none !important;
+        }
+        html.is-tablet-device body.tablet-drawer-open {
+          overflow: auto !important;
+        }
+        html.is-tablet-device .app-shell {
+          display: flex !important;
+          flex-direction: row !important;
+          align-items: flex-start !important;
+          max-width: 100% !important;
+        }
         html.is-tablet-device .app-sidebar {
-          width: min(300px, 82vw) !important;
-          padding: calc(12px + env(safe-area-inset-top, 0px)) 12px calc(18px + env(safe-area-inset-bottom, 0px)) !important;
+          position: sticky !important;
+          top: calc(46px + env(safe-area-inset-top, 0px)) !important;
+          left: auto !important;
+          bottom: auto !important;
+          z-index: 30 !important;
+          width: 268px !important;
+          min-width: 268px !important;
+          max-width: 268px !important;
+          height: calc(100dvh - 46px - env(safe-area-inset-top, 0px)) !important;
+          min-height: 0 !important;
+          overflow-y: auto !important;
+          transform: none !important;
+          transition: none !important;
+          box-shadow: none !important;
+          flex-shrink: 0 !important;
+          padding: 12px 12px calc(18px + env(safe-area-inset-bottom, 0px)) !important;
         }
         html.is-tablet-device main {
+          flex: 1 1 auto !important;
+          width: auto !important;
+          min-width: 0 !important;
           padding: 10px 14px 20px !important;
         }
       }
@@ -604,6 +634,9 @@
           closeTabletDrawer();
           if (typeof window.switchTab === 'function') {
             window.switchTab(tabName);
+          } else {
+            window.currentTab = tabName;
+            if (typeof window.renderStage === 'function') window.renderStage();
           }
           return;
         }
@@ -615,6 +648,9 @@
           closeTabletDrawer();
           if (typeof window.switchTab === 'function') {
             window.switchTab(match[1]);
+          } else {
+            window.currentTab = match[1];
+            if (typeof window.renderStage === 'function') window.renderStage();
           }
           return;
         }
