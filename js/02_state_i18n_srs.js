@@ -326,35 +326,50 @@
       return d.toISOString().slice(0, 10);
     }
 
-    function updateLeitnerStat(statObj, isCorrect) {
+    // 라이트너 간격: 1일 -> 3일 -> 7일 -> 14일 -> 30일(졸업)
+    function applyLeitnerIntervalUpdate(statObj, isCorrect, hinted = false) {
       const today = getTodayKey();
       const cur = statObj || { seen: 0, correct: 0, wrong: 0 };
       cur.seen = (cur.seen || 0) + 1;
-      cur.lastResult = Boolean(isCorrect);
+      const effectiveCorrect = Boolean(isCorrect) && !hinted;
+      cur.lastResult = effectiveCorrect;
       cur.lastSeenDate = today;
       if (!Array.isArray(cur.correctDates)) cur.correctDates = [];
 
-      if (isCorrect) {
+      if (effectiveCorrect) {
         cur.correct = (cur.correct || 0) + 1;
         cur.wrong = Math.max(0, (cur.wrong || 0) - 1); // 정답 시 누적 오답 감쇠
         if (!cur.correctDates.includes(today)) {
           cur.correctDates.push(today);
         }
-        const nextBox = Math.min(4, (cur.box || 1) + 1);
+        const nextBox = Math.min(5, (cur.box || 0) + 1);
         cur.box = nextBox;
-        const intervalDays = nextBox === 2 ? 3 : nextBox === 3 ? 7 : 14;
+        const intervalMap = { 1: 1, 2: 3, 3: 7, 4: 14, 5: 30 };
+        const intervalDays = intervalMap[nextBox] || 30;
         cur.nextDue = addDaysKey(intervalDays);
       } else {
         cur.wrong = (cur.wrong || 0) + 1;
-        cur.box = 1;
+        cur.box = isCorrect ? Math.max(1, cur.box || 1) : 1;
         cur.nextDue = addDaysKey(1);
       }
       return cur;
     }
 
+    // 기존 (statObj, isCorrect) 및 신규 (statsMap, key, isCorrect, hinted) 호출 모두 호환
+    function updateLeitnerStat(arg1, arg2, arg3, arg4 = false) {
+      if (typeof arg2 === 'string' && arg1 && typeof arg1 === 'object') {
+        const statsMap = arg1;
+        const key = arg2;
+        const firstExposure = !(statsMap[key]?.seen > 0);
+        statsMap[key] = applyLeitnerIntervalUpdate(statsMap[key], arg3, arg4);
+        return firstExposure;
+      }
+      return applyLeitnerIntervalUpdate(arg1, arg2, false);
+    }
+
     // 서로 다른 날 2회 이상 정답 + 최근 결과가 정답일 때만 '익힘'
     function isMasteredStat(st) {
-      return Boolean(st && Array.isArray(st.correctDates) && st.correctDates.length >= 2 && st.lastResult === true);
+      return Boolean(st && ((st.box || 0) >= 4 || (Array.isArray(st.correctDates) && st.correctDates.length >= 2 && st.lastResult === true)));
     }
 
     function isLearningStat(st) {
@@ -450,4 +465,27 @@
       return shuffle(selected);
     }
 
+    function skillsText(arg) {
+      const map = { hanja: '한자', idiom: '사자·고사성어', english: '영어', korean: '국어', math: '수학', gugudan: '구구단', social: '사회', history: '한국사', flags: '세계 국기' };
+      if (!arg) return '기본 학습';
+      if (typeof arg === 'string') return map[arg] || arg;
+      if (typeof arg === 'object') {
+        return Object.entries(arg).map(([k, v]) => {
+          const label = map[k] || k;
+          if (v && typeof v === 'object' && typeof v.seen === 'number') return v.seen > 0 ? `${label} ${v.correct || 0}/${v.seen}` : '';
+          return label;
+        }).filter(Boolean).join(' · ') || '학습 진행 중';
+      }
+      return String(arg);
+    }
 
+    function dailyText(arg) {
+      const map = { news: '오늘의 신문', math: '오늘의 사고력 수학', history: '오늘의 역사', hanja: '오늘의 신문 한자어', world: '오늘의 세계 탐험' };
+      if (typeof arg === 'string') return map[arg] || arg;
+      const dl = (arg && typeof arg === 'object') ? arg : (typeof state === 'object' && state?.dailyLearning ? state.dailyLearning : {});
+      return Object.entries(dl).map(([k, v]) => {
+        const label = map[k] || k;
+        if (v && typeof v === 'object' && typeof v.seen === 'number') return v.seen > 0 ? `${label} ${v.correct || 0}/${v.seen}` : '';
+        return label;
+      }).filter(Boolean).join(' · ') || '아직 데일리 기록 없음';
+    }

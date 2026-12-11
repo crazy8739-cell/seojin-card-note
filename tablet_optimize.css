@@ -1,0 +1,12 @@
+/* ... existing code ... */
+html.is-tablet-device body.tablet-drawer-open {
+  overflow: hidden !important;
+}
+
+html.is-tablet-device .app-sidebar #sidebar-daily-news-badge {
+  white-space: nowrap !important;
+  flex-shrink: 0 !important;
+}
+
+html.is-tablet-device .tablet-sidebar-backdrop {
+/* ... existing code ... -->

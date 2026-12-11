@@ -1,15 +1,7 @@
-// 19. 태블릿(패드) · 모바일 전용 독립 최적화 플러그인 (v3)
-// - 일반 마우스 PC에는 영향을 주지 않고, 아이패드/갤럭시 탭/모바일에서만 자동 활성화됩니다.
-// - 포함 기능:
-//   1) PC용 QHD 배율 충돌 차단
-//   2) 구구단 챌린지 한 화면 맞춤 + 터치 즉시 반응(0ms 딜레이)
-//   3) 가상 키보드 입력창 자동 스크롤 보정
-//   4) 펜/키보드 연결 태블릿 정밀 감지
-//   5) 카드팩 찢기 드래그 중 스크롤/뒤로가기 제스처 차단
-//   6) 첫 터치 오디오 잠금 해제 + 슬립/와이파이 재연결 자동 클라우드 동기화
-//   7) 사이드바 드로어 및 백드롭 터치 계층(z-index) 정상화
+// 19. 태블릿(패드) · 모바일 전용 독립 최적화 플러그인 (v4)
+// - iOS 상단 노치 영역 흐림(backdrop-filter) 제거 및 불투명 네이티브 헤더 적용
+// - 모바일 서랍 사이드바 상단 타이틀/카드팩/오늘 미션 버튼 겹침·줄바꿈 완벽 해결
 (function initTabletOptimize() {
-  // CSS 파일 경로·캐시 문제와 무관하게 100% 적용되도록 스타일을 <head>에 직접 주입
   function injectTabletStyles() {
     if (document.getElementById('tablet-optimize-inline-css')) return;
     const style = document.createElement('style');
@@ -34,7 +26,7 @@
         color: #fef3c7 !important;
       }
 
-      /* 태블릿 & 모바일 공통 상단 1줄 바 · 슬라이드 서랍형 사이드바 */
+      /* 태블릿 & 모바일 공통 상단 1줄 바 (iOS 흐림 번짐 현상 방지를 위해 불투명 배경 사용) */
       html.is-tablet-device .tablet-topbar {
         display: flex !important;
         align-items: center !important;
@@ -47,15 +39,15 @@
         z-index: 40 !important;
         width: 100% !important;
         padding: calc(10px + env(safe-area-inset-top, 0px)) 14px 10px !important;
-        background: rgba(15, 23, 42, 0.96) !important;
-        border-bottom: 1px solid rgba(56, 189, 248, 0.32) !important;
-        box-shadow: 0 4px 18px rgba(0, 0, 0, 0.3) !important;
-        backdrop-filter: blur(8px);
-        -webkit-backdrop-filter: blur(8px);
+        background: #0f172a !important;
+        border-bottom: 1px solid rgba(56, 189, 248, 0.35) !important;
+        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35) !important;
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
       }
 
       body:not(.theme-arcade) .tablet-topbar {
-        background: rgba(255, 255, 255, 0.97) !important;
+        background: #ffffff !important;
         border-bottom: 1px solid #bae6fd !important;
         box-shadow: 0 4px 14px rgba(15, 23, 42, 0.08) !important;
       }
@@ -93,8 +85,10 @@
         -webkit-overflow-scrolling: touch;
         transform: translateX(-105%) !important;
         transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1) !important;
-        padding-top: calc(16px + env(safe-area-inset-top, 0px)) !important;
-        padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px)) !important;
+        padding-top: calc(18px + env(safe-area-inset-top, 0px)) !important;
+        padding-bottom: calc(28px + env(safe-area-inset-bottom, 0px)) !important;
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
       }
       html.is-tablet-device body.tablet-drawer-open .app-sidebar {
         transform: translateX(0) !important;
@@ -104,12 +98,17 @@
         overflow: hidden !important;
       }
 
+      html.is-tablet-device .app-sidebar #sidebar-daily-news-badge {
+        white-space: nowrap !important;
+        flex-shrink: 0 !important;
+      }
+
       html.is-tablet-device .tablet-sidebar-backdrop {
         display: block !important;
         position: fixed !important;
         inset: 0 !important;
         z-index: 50 !important;
-        background: rgba(2, 6, 23, 0.58);
+        background: rgba(2, 6, 23, 0.62);
         opacity: 0;
         pointer-events: none;
         transition: opacity 0.22s ease;
@@ -182,16 +181,14 @@
         }
       }
 
-      /* 태블릿(768px 이상 · 아이패드/갤럭시 탭) 적당한 컴팩트화 (일반 PC 미적용) */
+      /* 태블릿(768px 이상 · 아이패드/갤럭시 탭) 적당한 컴팩트화 */
       @media (min-width: 768px) {
         html.is-tablet-device .tablet-topbar {
           padding: calc(8px + env(safe-area-inset-top, 0px)) 12px 8px !important;
         }
-
-        /* 태블릿 사이드바 서랍 세로 높이 살짝 축소 */
         html.is-tablet-device .app-sidebar {
           width: min(300px, 82vw) !important;
-          padding: calc(12px + env(safe-area-inset-top, 0px)) 12px calc(18px + env(safe-area-inset-bottom, 0px)) !important;
+          padding: calc(16px + env(safe-area-inset-top, 0px)) 12px calc(18px + env(safe-area-inset-bottom, 0px)) !important;
         }
         html.is-tablet-device .app-sidebar .bg-gradient-to-br {
           padding: 10px 12px !important;
@@ -202,11 +199,6 @@
         }
         html.is-tablet-device .app-sidebar .sidebar-sub {
           font-size: 11px !important;
-        }
-        html.is-tablet-device .app-sidebar > div > button,
-        html.is-tablet-device .app-sidebar > div > div.mb-2 {
-          padding: 7px 11px !important;
-          margin-bottom: 7px !important;
         }
         html.is-tablet-device #sidebar-nav > div {
           padding: 5px 6px !important;
@@ -221,7 +213,6 @@
           padding: 1px 7px !important;
         }
 
-        /* 태블릿 본문 네모칸·여백 적당히 축소 */
         html.is-tablet-device main {
           padding: 10px 14px 20px !important;
         }
@@ -248,16 +239,6 @@
           padding: 10px 12px !important;
           border-radius: 15px !important;
         }
-        html.is-tablet-device #main-stage .py-7,
-        html.is-tablet-device #main-stage .py-6 {
-          padding-top: 15px !important;
-          padding-bottom: 15px !important;
-        }
-        html.is-tablet-device #main-stage .py-5,
-        html.is-tablet-device #main-stage .py-4 {
-          padding-top: 11px !important;
-          padding-bottom: 11px !important;
-        }
         html.is-tablet-device #main-stage .mb-7,
         html.is-tablet-device #main-stage .mb-6 {
           margin-bottom: 14px !important;
@@ -266,15 +247,6 @@
         html.is-tablet-device #main-stage .mb-4 {
           margin-bottom: 10px !important;
         }
-        html.is-tablet-device #main-stage .mt-7,
-        html.is-tablet-device #main-stage .mt-6 {
-          margin-top: 14px !important;
-        }
-        html.is-tablet-device #main-stage .gap-4 {
-          gap: 11px !important;
-        }
-
-        /* 태블릿 글자 크기 한 단계 슬림화 (큰 한자 문제 글자 제외) */
         html.is-tablet-device #main-stage .text-3xl {
           font-size: 1.45rem !important;
           line-height: 1.3 !important;
@@ -302,20 +274,6 @@
         html.is-tablet-device #main-stage .text-xs {
           font-size: 0.72rem !important;
         }
-        html.is-tablet-device #main-stage .text-6xl:not(.hanja-big-char) {
-          font-size: 3rem !important;
-          line-height: 1.15 !important;
-        }
-        html.is-tablet-device #main-stage .text-5xl:not(.hanja-big-char) {
-          font-size: 2.45rem !important;
-          line-height: 1.15 !important;
-        }
-        html.is-tablet-device #main-stage .text-4xl:not(.hanja-big-char) {
-          font-size: 1.85rem !important;
-          line-height: 1.2 !important;
-        }
-
-        /* 보기 버튼 · 달력 · 칭찬스티커 칸 적당히 컴팩트화 */
         html.is-tablet-device #main-stage .q-choice {
           padding: 11px 14px !important;
           font-size: 0.94rem !important;
@@ -329,26 +287,24 @@
         }
       }
 
-      /* 스마트폰(767px 이하) 컴팩트 레이아웃 · 글자/네모칸 축소 · 하단 빠른 탭 바 */
+      /* 스마트폰(767px 이하) 컴팩트 레이아웃 · 상단 노치 안전 확보 · 하단 빠른 탭 바 */
       @media (max-width: 767px) {
-        /* 1) 상단 바 슬림화 */
         html.is-tablet-device .tablet-topbar {
-          padding: calc(6px + env(safe-area-inset-top, 0px)) 8px 6px !important;
+          padding: calc(8px + env(safe-area-inset-top, 0px)) 10px 8px !important;
           gap: 5px !important;
         }
         html.is-tablet-device #tablet-topbar button {
-          padding: 4px 8px !important;
-          font-size: 11px !important;
+          padding: 5px 9px !important;
+          font-size: 11.5px !important;
           border-radius: 10px !important;
         }
 
-        /* 2) 왼쪽 서랍 사이드바 세로 컴팩트화 (스크롤 최소화) */
         html.is-tablet-device .app-sidebar {
-          width: min(285px, 84vw) !important;
-          padding: calc(10px + env(safe-area-inset-top, 0px)) 10px calc(16px + env(safe-area-inset-bottom, 0px)) !important;
+          width: min(295px, 85vw) !important;
+          padding: calc(16px + env(safe-area-inset-top, 0px)) 10px calc(20px + env(safe-area-inset-bottom, 0px)) !important;
         }
         html.is-tablet-device .app-sidebar .bg-gradient-to-br {
-          padding: 8px 10px !important;
+          padding: 9px 11px !important;
           border-radius: 14px !important;
           margin-bottom: 6px !important;
         }
@@ -359,22 +315,10 @@
           font-size: 10.5px !important;
           margin-top: 2px !important;
         }
-        html.is-tablet-device .app-sidebar #sidebar-pack-count {
-          font-size: 15px !important;
-        }
         html.is-tablet-device .app-sidebar #sidebar-pack-cta {
           padding: 4px 10px !important;
           font-size: 11px !important;
           border-radius: 9px !important;
-        }
-        html.is-tablet-device .app-sidebar > div > button,
-        html.is-tablet-device .app-sidebar > div > div.mb-2 {
-          padding: 6px 10px !important;
-          margin-bottom: 6px !important;
-          border-radius: 13px !important;
-        }
-        html.is-tablet-device .app-sidebar .text-2xl {
-          font-size: 1.15rem !important;
         }
         html.is-tablet-device .app-sidebar .sidebar-pill {
           padding: 3px 2px !important;
@@ -404,7 +348,6 @@
           padding: 1px 6px !important;
         }
 
-        /* 3) 본문 메인 영역 · 카드/네모칸 세로 높이 및 여백 축소 */
         html.is-tablet-device main {
           padding: 8px 8px calc(68px + env(safe-area-inset-bottom, 0px)) !important;
         }
@@ -422,9 +365,7 @@
           flex-direction: column;
           gap: 10px !important;
         }
-        #main-stage .space-y-6 > * + *,
-        #main-stage .space-y-5 > * + *,
-        #main-stage .space-y-4 > * + * {
+        #main-stage .space-y-6 > * + * {
           margin-top: 0 !important;
         }
         #main-stage .space-y-5 > * + *,
@@ -446,21 +387,6 @@
           padding: 8px 10px !important;
           border-radius: 13px !important;
         }
-        #main-stage .py-7,
-        #main-stage .py-6 {
-          padding-top: 11px !important;
-          padding-bottom: 11px !important;
-        }
-        #main-stage .py-5,
-        #main-stage .py-4 {
-          padding-top: 8px !important;
-          padding-bottom: 8px !important;
-        }
-        #main-stage .py-3\.5,
-        #main-stage .py-3 {
-          padding-top: 7px !important;
-          padding-bottom: 7px !important;
-        }
         #main-stage .mb-7,
         #main-stage .mb-6 {
           margin-bottom: 10px !important;
@@ -480,7 +406,6 @@
           gap: 6px !important;
         }
 
-        /* 4) 본문 글자 및 장식 아이콘 크기 컴팩트화 (문제 핵심 글자·구구단 수식 제외) */
         #main-stage .text-3xl {
           font-size: 1.12rem !important;
           line-height: 1.3 !important;
@@ -522,7 +447,6 @@
           line-height: 1.2 !important;
         }
 
-        /* 5) 보기 버튼 · 달력 · 칭찬스티커 50칸 · 금고 키패드 높이 정돈 */
         #main-stage .q-choice {
           padding: 9px 12px !important;
           font-size: 0.84rem !important;
@@ -550,7 +474,6 @@
           font-size: 1.35rem !important;
         }
 
-        /* 6) 모바일 하단 빠른 탭 바 슬림화 */
         .mobile-bottom-nav {
           position: fixed;
           left: 0;
@@ -562,7 +485,7 @@
           justify-content: space-around;
           gap: 3px;
           padding: 4px 6px calc(4px + env(safe-area-inset-bottom, 0px));
-          background: rgba(15, 23, 42, 0.96);
+          background: #0f172a;
           border-top: 1px solid rgba(56, 189, 248, 0.3);
           box-shadow: 0 -6px 20px rgba(0, 0, 0, 0.35);
           color: #cbd5e1;
@@ -579,7 +502,7 @@
           margin-top: 2px !important;
         }
         body:not(.theme-arcade) .mobile-bottom-nav {
-          background: rgba(255, 255, 255, 0.97);
+          background: #ffffff;
           border-top: 1px solid #bae6fd;
           box-shadow: 0 -4px 16px rgba(15, 23, 42, 0.08);
           color: #475569;
@@ -605,7 +528,6 @@
         }
       }
 
-      /* 좁은 스마트폰(639px 이하) 타이틀 축약 · 모달 · 앨범 2열 */
       @media (max-width: 639px) {
         .tablet-topbar-title-full {
           display: none !important;
@@ -638,10 +560,8 @@
     (document.head || document.documentElement).appendChild(style);
   }
 
-  // 스크립트 로드 즉시 스타일 주입 (화면 깜빡임 방지)
   injectTabletStyles();
 
-  // [항목 6] 펜·키보드가 연결된 아이패드/갤럭시 탭까지 정확히 판별 (일반 Windows PC 제외)
   function isTabletOrTouchDevice() {
     const ua = navigator.userAgent || '';
     const isIPadDesktopMode = /Macintosh/i.test(ua) && navigator.maxTouchPoints > 1;
@@ -650,7 +570,6 @@
     return isMobileOrTabletUA || isIPadDesktopMode || isPrimaryCoarse || window.innerWidth < 1024;
   }
 
-  // [항목 1] 태블릿에서 PC용 QHD 화면 배율이 개입하지 못하도록 잠금
   function disablePcQhdScalingOnTablet() {
     document.documentElement.style.zoom = '1';
     if (typeof window.applyUiScaleMode === 'function' && !window.applyUiScaleMode._tabletGuarded) {
@@ -705,18 +624,12 @@
     backdrop.id = 'tablet-sidebar-backdrop';
     backdrop.className = 'tablet-sidebar-backdrop';
     backdrop.addEventListener('click', (e) => {
-      if (e.target === backdrop) {
-        closeTabletDrawer();
-      }
+      if (e.target === backdrop) closeTabletDrawer();
     });
 
-    // 사이드바와 같은 .app-shell 내부에 백드롭을 배치하여 z-index(사이드바 60 > 백드롭 50)가 정확히 동작하도록 구성
     const shell = document.querySelector('.app-shell');
-    if (shell) {
-      shell.appendChild(backdrop);
-    } else {
-      document.body.prepend(backdrop);
-    }
+    if (shell) shell.appendChild(backdrop);
+    else document.body.prepend(backdrop);
     document.body.prepend(topbar);
 
     const toggleBtn = document.getElementById('tablet-menu-toggle-btn');
@@ -730,7 +643,6 @@
     injectMobileBottomNav();
   }
 
-  // 모바일(스마트폰) 전용 하단 빠른 이동 탭 바 (문제 풀이 중에는 자동 숨김)
   function injectMobileBottomNav() {
     if (document.getElementById('mobile-bottom-nav')) return;
     const nav = document.createElement('nav');
@@ -782,7 +694,6 @@
       packEl.textContent = `${state.packs || 0}팩`;
     }
 
-    // 우측 상단 🔐 금고 버튼 새 쪽지 배지 & 현재 탭 강조
     const vaultBtn = document.getElementById('tablet-top-vault-btn');
     const vaultBadge = document.getElementById('tablet-top-vault-badge');
     const unreadNotes = Array.isArray(state?.seojinVault?.notes) ? state.seojinVault.notes.length : 0;
@@ -801,7 +712,6 @@
       vaultBtn.classList.toggle('vault-is-active', isVaultTab);
     }
 
-    // 모바일 하단 탭 바 활성 상태 & 시험 응시권 알림 점
     const activeTab = typeof currentTab !== 'undefined' ? currentTab : '';
     document.querySelectorAll('#mobile-bottom-nav .mob-nav-item').forEach((btn) => {
       btn.classList.toggle('is-active', btn.dataset.mobTab === activeTab);
@@ -813,7 +723,6 @@
     }
   }
 
-  // [항목 2] 구구단 러너 화면 감지 및 한 화면 컴팩트 레이아웃 클래스 부여
   function decorateGugudanForTablet() {
     updateMobileFocusMode();
     syncTabletTopbarStats();
@@ -832,14 +741,11 @@
         code.startsWith('submitGugudanAnswer(')
       ) {
         btn.classList.add('gugudan-tablet-numpad-btn');
-        if (!code.startsWith('pressGugudanDigit(')) {
-          btn.classList.add('is-action');
-        }
+        if (!code.startsWith('pressGugudanDigit(')) btn.classList.add('is-action');
       }
     });
   }
 
-  // [항목 2] 구구단 숫자패드 터치 즉시 반응 (touchstart에서 바로 실행 + 중복 click 차단)
   function bindInstantGugudanNumpadTouch() {
     const stage = document.getElementById('main-stage');
     if (!stage || stage._tabletNumpadBound) return;
@@ -879,7 +785,6 @@
     );
   }
 
-  // [항목 3] 가상 키보드가 올라올 때 입력창이 가리지 않도록 화면 중앙으로 부드럽게 스크롤
   function bindKeyboardAutoScroll() {
     document.addEventListener(
       'focusin',
@@ -888,16 +793,13 @@
         const el = e.target;
         if (!el || !/^(INPUT|TEXTAREA|SELECT)$/i.test(el.tagName)) return;
         setTimeout(() => {
-          try {
-            el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-          } catch {}
+          try { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch {}
         }, 280);
       },
       true
     );
   }
 
-  // [항목 7] 카드팩 찢기 드래그 중 페이지 스크롤/화면 흔들림 완벽 차단
   function bindPackRipTouchGuard() {
     document.addEventListener(
       'touchmove',
@@ -910,7 +812,6 @@
     );
   }
 
-  // 탭 전환 · 화면 렌더 · 사이드바 갱신 훅 연결
   function hookAppLifecycle() {
     if (typeof window.switchTab === 'function' && !window.switchTab._tabletHooked) {
       const origSwitchTab = window.switchTab;
@@ -942,7 +843,6 @@
     }
   }
 
-  // 태블릿/아이패드 첫 터치 시 Web Audio API 효과음 잠금 즉시 해제
   function unlockTouchAudio() {
     const unlock = () => {
       try {
@@ -958,7 +858,6 @@
     window.addEventListener('pointerdown', unlock, { passive: true });
   }
 
-  // [항목 9] 태블릿 슬립 복귀(pageshow) + 와이파이 재연결(online) 시 자동 클라우드 동기화
   function bindTabletResumeSync() {
     const syncNow = () => {
       if (window.CloudSync && typeof window.CloudSync.pull === 'function') {
@@ -966,9 +865,7 @@
       }
     };
     window.addEventListener('pageshow', syncNow);
-    window.addEventListener('online', () => {
-      setTimeout(syncNow, 600);
-    });
+    window.addEventListener('online', () => setTimeout(syncNow, 600));
     window.addEventListener('seojin:cloud-synced', syncTabletTopbarStats);
   }
 

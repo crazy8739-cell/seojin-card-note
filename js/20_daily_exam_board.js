@@ -1,12 +1,8 @@
 // 20. 날짜 선택 데일리 시험(20문항 · 3:2:2:2:2 비율) · 부모님 시험 응시권 · 50칸 칭찬스티커 보드 · 모의고사 정밀 분석 플러그인
-// - 기존 js/14_views_quiz.js 및 js/16_views_hanja_exam.js(좌측 5급 모의고사 · 우측 250자 점검)를 그대로 유지하며 안전하게 동작합니다.
-// - 데일리 시험과 칭찬스티커 보드는 각각 독립 화면(dailyExamBoard / stickerBoard)으로 분리되어 있습니다.
-// - 스티커별 코멘트(사유) 기록, 귀여운 스티커 아이콘, 시험 외 칭찬 스티커 부여 기능이 모두 state에 저장되어 클라우드 동기화됩니다.
 (function initDailyExamBoardModule() {
   const EXAM_TOTAL_QUESTIONS = 20;
   const MAX_STAMPS = 50;
 
-  // 신문 3 : 사고력 수학 2 : 역사 2 : 신문 한자어 2 : 세계 탐험 2 (20문항 배분: 6, 4, 4, 3, 3)
   const MODULE_WEIGHTS = [
     { key: 'news',    label: '📰 오늘의 신문', weight: 3, targetCount: 6, subject: 'korean' },
     { key: 'math',    label: '🧮 사고력 수학', weight: 2, targetCount: 4, subject: 'math' },
@@ -15,16 +11,10 @@
     { key: 'world',   label: '🌍 세계 탐험',   weight: 2, targetCount: 3, subject: 'social' },
   ];
 
-  // 귀여운 칭찬스티커 아이콘 팔레트
   const CUTE_STICKERS = ['🐣', '🐥', '🐻', '🐰', '🦊', '🦄', '🌈', '🍓', '🍭', '👑'];
-
-  // 보드 하단 성적표 탭 상태 ('daily' | 'mock')
   let boardHistoryTab = 'daily';
   const SEEN_GIFTS_STORAGE_KEY = 'seojin_seen_parent_gifts_v1';
 
-  // ---------------------------------------------------------------------------
-  // 1. 상태 초기화 및 안전한 관리자 인증 헬퍼
-  // ---------------------------------------------------------------------------
   function ensureExamBoardState() {
     const defaultObj = {
       passScore: 80,
@@ -32,10 +22,10 @@
       stamps: 0,
       stampsUpdatedAt: 0,
       lastStickerAction: '',
-      stickerLogs: [], // [{ num, icon, comment, source, date, updatedAt }]
+      stickerLogs: [],
       tickets: 0,
       ticketsUpdatedAt: 0,
-      lastParentGift: null, // { id, type: 'sticker' | 'ticket', num, icon, comment, tickets, date, at }
+      lastParentGift: null,
       totalAttempts: 0,
       lastScore: null,
       lastDate: null,
@@ -102,7 +92,6 @@
     ex.stamps = nextNum;
     ex.stampsUpdatedAt = nowTs;
     ex.lastStickerAction = 'add';
-    // 기존 동일 번호 기록 제거 후 최신 기록 반영
     ex.stickerLogs = ex.stickerLogs.filter((item) => item.num !== nextNum);
     ex.stickerLogs.push({
       num: nextNum,
@@ -145,26 +134,14 @@
 
   function requestAdminAuth({ title, subtitle, confirmLabel, onSuccess }) {
     if (typeof window.openAdminPasswordModal === 'function') {
-      window.openAdminPasswordModal({
-        title,
-        subtitle,
-        confirmLabel: confirmLabel || '확인',
-        onVerified: onSuccess,
-      });
+      window.openAdminPasswordModal({ title, subtitle, confirmLabel: confirmLabel || '확인', onVerified: onSuccess });
       return;
     }
     if (typeof window.openAdminPasswordGate === 'function') {
-      window.openAdminPasswordGate({
-        title,
-        description: subtitle,
-        confirmText: confirmLabel || '확인',
-        onSuccess,
-      });
+      window.openAdminPasswordGate({ title, description: subtitle, confirmText: confirmLabel || '확인', onSuccess });
       return;
     }
-    if (typeof showToast === 'function') {
-      showToast('관리자 인증 모달을 찾을 수 없어요.', 'rose');
-    }
+    if (typeof showToast === 'function') showToast('관리자 인증 모달을 찾을 수 없어요.', 'rose');
   }
 
   function escapeHtmlSafe(str) {
@@ -175,9 +152,6 @@
       .replace(/"/g, '&quot;');
   }
 
-  // ---------------------------------------------------------------------------
-  // 2. 날짜 범위 선택 및 3:2:2:2:2 비율 20문항 출제 엔진
-  // ---------------------------------------------------------------------------
   function getAvailableDailyDatesSorted() {
     const today = getTodayStrSafe();
     const archiveMap = typeof getDailyArchiveMap === 'function' ? getDailyArchiveMap() : {};
@@ -303,22 +277,6 @@
         });
     }
 
-    if (picked.length > 0 && picked.length < EXAM_TOTAL_QUESTIONS) {
-      const allPool = MODULE_WEIGHTS.flatMap((m) => buckets[m.key]);
-      while (picked.length < EXAM_TOTAL_QUESTIONS) {
-        const randQ = allPool[Math.floor(Math.random() * allPool.length)];
-        const mixed = typeof shuffleChoices === 'function'
-          ? shuffleChoices(randQ.choices, randQ.answer)
-          : { choices: [...randQ.choices], answer: randQ.answer };
-        picked.push({
-          ...randQ,
-          id: `${randQ.id}_dup_${picked.length}`,
-          choices: mixed.choices,
-          answer: mixed.answer,
-        });
-      }
-    }
-
     return {
       questions: typeof shuffle === 'function' ? shuffle(picked) : picked,
       matchedDates,
@@ -326,9 +284,6 @@
     };
   }
 
-  // ---------------------------------------------------------------------------
-  // 3. 부모님 시험 응시권 관리 & 시험 시작 게이트
-  // ---------------------------------------------------------------------------
   window.grantExamTicketWithAdminPw = function (delta = 1) {
     requestAdminAuth({
       title: delta > 0 ? '🎟️ 시험 응시권 열어주기' : '🎟️ 시험 응시권 회수하기',
@@ -351,7 +306,6 @@
             date: getTodayStrSafe(),
             at: nowTs,
           };
-          // 서진이 비밀 금고 쪽지함으로 전달 (아무나 열었을 때 바로 노출되지 않도록 보호)
           if (window.SeojinVault && typeof window.SeojinVault.pushNote === 'function') {
             window.SeojinVault.pushNote({
               id: giftId,
@@ -364,7 +318,6 @@
               at: nowTs,
             });
           }
-          // 보낸 기기(부모님 PC)에서는 도착 팝업이 뜨지 않도록 로컬 읽음 처리
           markGiftSeenLocally(giftId);
         }
         if (typeof saveState === 'function') saveState();
@@ -494,9 +447,6 @@
     if (typeof renderStage === 'function') renderStage();
   };
 
-  // ---------------------------------------------------------------------------
-  // 4. 칭찬스티커 부여 (코멘트 필수/권장 입력) · 코멘트 수정 · 1칸 삭제
-  // ---------------------------------------------------------------------------
   window.openGiveStickerModal = function () {
     const ex = ensureExamBoardState();
     if (ex.stamps >= MAX_STAMPS) {
@@ -582,7 +532,6 @@
       date: getTodayStrSafe(),
       at: nowTs,
     };
-    // 서진이만 열 수 있는 비밀 금고 쪽지함에 1회용 축하 쪽지 발송
     if (window.SeojinVault && typeof window.SeojinVault.pushNote === 'function') {
       window.SeojinVault.pushNote({
         id: giftId,
@@ -595,7 +544,6 @@
         at: nowTs,
       });
     }
-    // 보낸 기기(부모님 PC)에서는 도착 팝업이 뜨지 않도록 로컬 읽음 처리
     markGiftSeenLocally(giftId);
 
     if (typeof saveState === 'function') saveState();
@@ -724,9 +672,6 @@
     if (typeof renderStage === 'function') renderStage();
   };
 
-  // ---------------------------------------------------------------------------
-  // 5. 데일리 시험 & 5급 모의고사 정밀 분석 엔진
-  // ---------------------------------------------------------------------------
   function isMockExamSession(s) {
     if (!s) return false;
     const m = String(s.mode || '').toLowerCase();
@@ -940,9 +885,6 @@
     `);
   };
 
-  // ---------------------------------------------------------------------------
-  // 6. 전용 뷰 ①: 데일리 시험 & 시험 응시권 & 성적/분석 기록 (dailyExamBoard)
-  // ---------------------------------------------------------------------------
   function renderDailyExamView(root) {
     const ex = ensureExamBoardState();
     const { start, end, minDate, maxDate } = getSelectedDateRange();
@@ -969,7 +911,6 @@
             </button>
           </div>
 
-          <!-- 시험 응시권 상태 배너 -->
           <div class="p-4 rounded-2xl mb-5 border-2 flex items-center justify-between flex-wrap gap-3 ${
             hasTicket
               ? 'bg-emerald-50 border-emerald-400 text-emerald-900'
@@ -1001,7 +942,6 @@
             </div>
           </div>
 
-          <!-- 날짜 범위 선택기 -->
           <div class="p-5 rounded-2xl bg-slate-50 border border-slate-200 mb-5">
             <div class="flex items-center justify-between flex-wrap gap-3 mb-3">
               <div class="text-sm font-extrabold text-slate-700">📅 출제할 데일리 미션 날짜 선택</div>
@@ -1052,7 +992,6 @@
           </button>
         </div>
 
-        <!-- 시험 성적표 & 정밀 분석 기록 -->
         <div class="bg-white rounded-3xl border-2 border-slate-200 p-7 shadow-sm">
           <div class="flex items-center justify-between flex-wrap gap-3 mb-4">
             <div class="flex items-center gap-2 flex-wrap">
@@ -1142,9 +1081,6 @@
     `;
   }
 
-  // ---------------------------------------------------------------------------
-  // 7. 전용 뷰 ②: 50칸 칭찬스티커 보드 + 개별 스티커 코멘트 기록 (stickerBoard)
-  // ---------------------------------------------------------------------------
   function renderStickerBoardView(root) {
     const ex = ensureExamBoardState();
     const stampPct = Math.min(100, Math.round((ex.stamps / MAX_STAMPS) * 100));
@@ -1183,7 +1119,6 @@
             </div>
           </div>
 
-          <!-- 50칸 진행률 바 -->
           <div class="mb-5">
             <div class="flex items-center justify-between text-xs font-extrabold text-amber-800 mb-1.5">
               <span>50칸 칭찬스티커 완성도</span>
@@ -1194,7 +1129,6 @@
             </div>
           </div>
 
-          <!-- 1~50번 귀여운 칭찬스티커 그리드 (모바일 5열, 태블릿/PC 10열 x 5행) -->
           <div class="p-4 rounded-2xl bg-gradient-to-b from-amber-50/90 to-pink-50/50 border border-amber-200 mb-6">
             <div class="grid grid-cols-5 sm:grid-cols-10 gap-2 text-center">
               ${Array.from({ length: MAX_STAMPS }, (_, idx) => {
@@ -1222,7 +1156,6 @@
             </div>
           </div>
 
-          <!-- 매 스티커별 칭찬 코멘트 로그 -->
           <div>
             <h3 class="text-lg font-extrabold text-slate-800 mb-3">💬 칭찬스티커 코멘트 기록 (${recentLogs.length}개)</h3>
             ${recentLogs.length === 0 ? `
@@ -1254,9 +1187,6 @@
     `;
   }
 
-  // ---------------------------------------------------------------------------
-  // 8. 기존 앱 생명주기 안전 후킹 (충돌 없이 독립 동작)
-  // ---------------------------------------------------------------------------
   function hookQuizCompletionAndRenderer() {
     if (typeof window.completeCurrentQuizSession === 'function' && !window.completeCurrentQuizSession._examAnalysisHooked) {
       const origComplete = window.completeCurrentQuizSession;
@@ -1436,9 +1366,6 @@
     }
   }
 
-  // ---------------------------------------------------------------------------
-  // 9. 부모님 칭찬스티커 · 시험 응시권 도착 실시간 축하 팝업 (PC → 패드)
-  // ---------------------------------------------------------------------------
   function isBusyForGiftPopup() {
     if (typeof quizSession !== 'undefined' && quizSession && !quizSession.completed) return true;
     if (typeof gugudanSession !== 'undefined' && gugudanSession) return true;
@@ -1450,7 +1377,6 @@
   }
 
   function checkAndShowParentGiftPopup() {
-    // 서진이 비밀 금고(22_seojin_vault.js)가 연결되어 있으면 전체 화면 자동 노출 대신 비밀 금고 쪽지함에만 보관
     if (window.SeojinVault && typeof window.SeojinVault.syncFromLegacyGift === 'function') {
       window.SeojinVault.syncFromLegacyGift();
       return;
@@ -1463,7 +1389,6 @@
     if (!gift || !gift.id) return;
     if (getSeenGiftIds().includes(gift.id)) return;
 
-    // 7일 이상 지난 오래된 선물은 자동 읽음 처리
     if (gift.at && Date.now() - gift.at > 7 * 24 * 60 * 60 * 1000) {
       markGiftSeenLocally(gift.id);
       return;

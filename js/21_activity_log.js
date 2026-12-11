@@ -1,12 +1,10 @@
 // 21. 학습 활동 로그 · 카드 앨범/비밀 금고 체류 시간 제한 · 하루 5과목 라운드 한도 · 심층 학습 분석실 플러그인
-// - 기존 코드와 충돌 없이 독립 동작하며 state.activityLogs / state.albumLimit / state.dailyRoundLimit에 저장되어 클라우드 동기화됩니다.
-// - 학습 현황(dashboard) 화면에서 중복 카드를 제거하고 [상단 요약 제어 바 + 일일 활동/체류 로그 + 심층 학습 분석실]로 통합 표시합니다.
 (function initActivityLogModule() {
   const MAX_DAYS_KEEP = 60;
-  const VAULT_SESSION_LIMIT_SEC = 5 * 60; // 비밀 금고 1회 입장 시 연속 5분(300초) 경과 시 홈으로 이동
-  const VAULT_DAILY_LIMIT_SEC = 30 * 60;  // 비밀 금고 하루 누적 30분(1,800초) 초과 시 제한
-  const DAILY_ROUND_BASE_LIMIT = 5;       // 하루 5과목 라운드 기본 최대 완료 횟수
-  const ROUND_LOCKED_TABS = new Set(['practice', 'idiom', 'english', 'korean', 'gugudan', 'flags', 'history', 'check250']);
+  const VAULT_SESSION_LIMIT_SEC = 5 * 60;
+  const VAULT_DAILY_LIMIT_SEC = 30 * 60;
+  const DAILY_ROUND_BASE_LIMIT = 5;
+  const ROUND_LOCKED_TABS = new Set(['practice', 'idiom', 'english', 'korean', 'gugudan', 'mathChallenge', 'flags', 'history', 'check250']);
 
   let albumEnteredAt = null;
   let albumSessionStartedAtStr = '';
@@ -18,15 +16,12 @@
   let vaultSessionRedirected = false;
   let vaultDailyRedirectedDate = '';
 
-  // 구구단 세션 단위 정확도 추적
   let trackedGugudanRef = null;
   let trackedGugudanSolved = 0;
   let trackedGugudanCorrect = 0;
 
-  // 스펠 빌더 중복 로그 방지
   let lastLoggedSpellRef = null;
 
-  // 심층 학습 분석실 UI 상태 ('overview' | 'subjects' | 'gugudan' | 'weakness' | 'exams')
   let deepAnalyticsTab = 'overview';
   let deepWeaknessFilter = 'ALL';
 
@@ -72,9 +67,6 @@
     if (typeof showToast === 'function') showToast('관리자 인증 모달을 찾을 수 없어요.', 'rose');
   }
 
-  // ---------------------------------------------------------------------------
-  // 1. 활동 로그 저장소 & 이벤트 기록
-  // ---------------------------------------------------------------------------
   function ensureActivityLogStore() {
     if (typeof state !== 'object' || !state) return {};
     if (!state.activityLogs || typeof state.activityLogs !== 'object') {
@@ -88,11 +80,11 @@
     const key = dateStr || getTodayKeySafe();
     if (!store[key] || typeof store[key] !== 'object') {
       store[key] = {
-        events: [],        // [{ time, icon, subject, title, solved, correct, score }]
-        albumSec: 0,       // 오늘 카드 앨범 총 체류 초
-        albumSessions: [], // [{ startTime, endTime, sec }]
-        vaultSec: 0,       // 오늘 비밀 금고 총 체류 초
-        vaultSessions: [], // [{ startTime, endTime, sec }]
+        events: [],
+        albumSec: 0,
+        albumSessions: [],
+        vaultSec: 0,
+        vaultSessions: [],
       };
     }
     const day = store[key];
@@ -132,6 +124,7 @@
     if (mode === 'idiom') return { icon: '🏮', subject: '사자·고사성어' };
     if (mode === 'english') return { icon: '🔤', subject: '영어 단어' };
     if (mode === 'korean' || mode === 'koreanMulti') return { icon: '🇰🇷', subject: '국어 맞춤법·독해' };
+    if (mode === 'mathChallenge') return { icon: '🧮', subject: '종합 수학 훈련' };
     if (mode === 'history') return { icon: '🏛️', subject: '초등 한국사' };
     if (mode === 'flags') return { icon: '🌍', subject: '세계 국기' };
     if (mode === 'wrong') return { icon: '📝', subject: '오답노트 복습' };
@@ -189,9 +182,6 @@
     }
   }
 
-  // ---------------------------------------------------------------------------
-  // 2-A. 카드 앨범 체류 시간 추적 & 하루 시간 제한
-  // ---------------------------------------------------------------------------
   function ensureAlbumLimitState() {
     const defaults = {
       enabled: false,
@@ -437,9 +427,6 @@
     });
   };
 
-  // ---------------------------------------------------------------------------
-  // 2-B. 비밀 금고 체류 시간 추적 (1회 입장 5분 -> 자동 잠금·홈 이동 / 하루 누적 30분)
-  // ---------------------------------------------------------------------------
   function getTodayVaultElapsedSec() {
     const today = getTodayKeySafe();
     const day = ensureDayLog(today);
@@ -502,7 +489,6 @@
       <span class="opacity-80">5분 연속 이용 시 자동으로 홈으로 이동해요</span>
     `;
 
-    // 1) 하루 누적 30분 도달 시
     if (dailyElapsedSec >= VAULT_DAILY_LIMIT_SEC && vaultDailyRedirectedDate !== today) {
       vaultDailyRedirectedDate = today;
       stopVaultLiveTick();
@@ -515,7 +501,6 @@
       return;
     }
 
-    // 2) 한 번 입장 시 연속 5분 경과 시 자동 잠금 후 홈 화면 이동
     if (sessionElapsedSec >= VAULT_SESSION_LIMIT_SEC && !vaultSessionRedirected) {
       vaultSessionRedirected = true;
       stopVaultLiveTick();
@@ -558,9 +543,6 @@
     }
   }
 
-  // ---------------------------------------------------------------------------
-  // 2-C. 하루 5과목 라운드 최대 5회 제한 & 부모님 암호로 +1라운드 추가
-  // ---------------------------------------------------------------------------
   function ensureDailyRoundLimitState() {
     const today = getTodayKeySafe();
     const defaults = {
@@ -664,9 +646,6 @@
     `;
   }
 
-  // ---------------------------------------------------------------------------
-  // 3. 학습 현황(dashboard) 상단 요약 · 날짜별 로그 리포트 UI (중복 제거)
-  // ---------------------------------------------------------------------------
   let selectedLogDate = null;
 
   window.selectActivityLogDate = function (dateStr, scrollToLog = false) {
@@ -897,9 +876,6 @@
     `;
   }
 
-  // ---------------------------------------------------------------------------
-  // 3-B. 🔬 초정밀 학습 분석실 (5개 전문 분석 탭 모두 유지)
-  // ---------------------------------------------------------------------------
   function isItemMasteredSafe(st) {
     if (!st) return false;
     if (typeof isMasteredStat === 'function') {
@@ -1818,9 +1794,6 @@
     refreshDeepAnalyticsLabInPlace();
   };
 
-  // ---------------------------------------------------------------------------
-  // 4. 기존 함수 후킹 (충돌 0%)
-  // ---------------------------------------------------------------------------
   function hookLifecycle() {
     if (typeof window.markSectionCompleted === 'function' && !window.markSectionCompleted._roundLimitHooked) {
       const origMark = window.markSectionCompleted;
@@ -1863,6 +1836,7 @@
       'startKoreanSession',
       'startKoreanMultiSession',
       'startGugudanSession',
+      'startMathChallengeSession',
       'startHistorySession',
       'startFlagStudyThenQuiz',
       'startFlagDirectQuiz',
@@ -1975,7 +1949,6 @@
         syncAlbumTrackingState();
         syncVaultTrackingState();
 
-        // 학습 현황(dashboard) 화면을 중복 없는 통합 뷰(상단 요약 제어 바 + 활동/체류 로그 + 심층 학습 분석실)로 구성
         if (typeof currentTab !== 'undefined' && currentTab === 'dashboard' && !(typeof quizSession !== 'undefined' && quizSession)) {
           const root = document.getElementById('main-stage');
           if (root) {
