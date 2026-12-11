@@ -591,6 +591,37 @@
   }
 
   function hookAppLifecycle() {
+    const sidebar = document.querySelector('.app-sidebar');
+    if (sidebar && !sidebar._tabletMenuDelegated) {
+      sidebar._tabletMenuDelegated = true;
+      sidebar.addEventListener('click', (e) => {
+        const btn = e.target && e.target.closest ? e.target.closest('button[data-tab], button[onclick]') : null;
+        if (!btn) return;
+        const tabName = btn.dataset && btn.dataset.tab;
+        if (tabName) {
+          e.preventDefault();
+          e.stopPropagation();
+          closeTabletDrawer();
+          if (typeof window.switchTab === 'function') {
+            window.switchTab(tabName);
+          }
+          return;
+        }
+        const onclickAttr = btn.getAttribute('onclick') || '';
+        const match = onclickAttr.match(/switchTab\(\s*['"]([^'"]+)['"]\s*\)/);
+        if (match && match[1]) {
+          e.preventDefault();
+          e.stopPropagation();
+          closeTabletDrawer();
+          if (typeof window.switchTab === 'function') {
+            window.switchTab(match[1]);
+          }
+          return;
+        }
+        setTimeout(() => closeTabletDrawer(), 60);
+      });
+    }
+
     if (typeof window.switchTab === 'function' && !window.switchTab._tabletHooked) {
       const origSwitchTab = window.switchTab;
       window.switchTab = function () {
