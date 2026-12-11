@@ -1,0 +1,25 @@
+{
+  "name": "서진이의 만능 카드 노트",
+  "short_name": "SEAN 카드노트",
+  "description": "5과목 공부 · 포켓몬 카드 수집 학습 앱",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
+  "icons": [
+    {
+      "src": "./app-icon.png?v=2",
+      "sizes": "192x192 512x512 1024x1024",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./app-icon.png?v=2",
+      "sizes": "512x512 1024x1024",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

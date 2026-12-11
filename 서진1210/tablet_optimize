@@ -1,0 +1,416 @@
+/* ==========================================================================
+   서진이의 만능 카드 노트 — 태블릿 & 모바일 전용 최적화 스타일 (순수 CSS 완성본)
+   - PC(마우스, 1024px 이상) 화면에는 영향을 주지 않습니다.
+   - 태블릿/모바일에서는 상단 1줄 바(메뉴·제목 | 🎁팩·🔐금고·☁️)와
+     슬라이드 서랍형 사이드바, 스마트폰 하단 빠른 탭 바가 깔끔하게 작동합니다.
+   ========================================================================== */
+
+/* 1. 기본(PC 마우스 환경)에서는 태블릿 상단 바 · 백드롭 · 모바일 하단 탭 바 숨김 */
+.tablet-topbar,
+.tablet-sidebar-backdrop,
+.mobile-bottom-nav {
+  display: none;
+}
+
+.tablet-topbar-title-short {
+  display: none;
+}
+
+/* 우측 상단 🔐 금고 버튼 강조 상태 (새 쪽지 도착 / 현재 금고 열람 중) */
+#tablet-top-vault-btn.vault-has-note {
+  background: rgba(244, 63, 94, 0.28) !important;
+  border-color: rgba(251, 113, 133, 0.8) !important;
+  color: #ffe4e6 !important;
+}
+
+#tablet-top-vault-btn.vault-is-active {
+  background: rgba(245, 158, 11, 0.35) !important;
+  border-color: rgba(251, 191, 36, 0.85) !important;
+  color: #fef3c7 !important;
+}
+
+/* ==========================================================================
+   2. 태블릿 & 모바일 공통 레이아웃 (is-tablet-device 클래스 적용 시)
+   ========================================================================== */
+html.is-tablet-device .tablet-topbar {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  flex-wrap: nowrap !important;
+  gap: 8px !important;
+  position: sticky !important;
+  top: 0 !important;
+  z-index: 40 !important;
+  width: 100% !important;
+  padding: calc(10px + env(safe-area-inset-top, 0px)) 14px 10px !important;
+  background: rgba(15, 23, 42, 0.95);
+  border-bottom: 1px solid rgba(56, 189, 248, 0.32);
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.3);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+/* 라이트 테마에서의 상단 바 가독성 보정 */
+body:not(.theme-arcade) .tablet-topbar {
+  background: rgba(255, 255, 255, 0.97) !important;
+  border-bottom: 1px solid #bae6fd !important;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.08) !important;
+}
+
+body:not(.theme-arcade) .tablet-topbar .tablet-topbar-title-full,
+body:not(.theme-arcade) .tablet-topbar .tablet-topbar-title-short {
+  color: #0f172a !important;
+}
+
+body:not(.theme-arcade) #tablet-menu-toggle-btn {
+  background: #e0f2fe !important;
+  border-color: #7dd3fc !important;
+  color: #0369a1 !important;
+}
+
+body:not(.theme-arcade) #tablet-top-vault-btn {
+  background: #eef2ff !important;
+  border-color: #a5b4fc !important;
+  color: #3730a3 !important;
+}
+
+body:not(.theme-arcade) #tablet-top-vault-btn.vault-has-note {
+  background: #ffe4e6 !important;
+  border-color: #fb7185 !important;
+  color: #be123c !important;
+}
+
+/* 슬라이드 서랍형 왼쪽 사이드바 (평소에는 화면 왼쪽 밖으로 숨김) */
+html.is-tablet-device .app-sidebar {
+  position: fixed !important;
+  top: 0 !important;
+  left: 0 !important;
+  bottom: 0 !important;
+  z-index: 60 !important;
+  width: min(320px, 86vw) !important;
+  max-width: 320px !important;
+  height: 100dvh !important;
+  min-height: 100dvh !important;
+  overflow-y: auto !important;
+  -webkit-overflow-scrolling: touch;
+  transform: translateX(-105%) !important;
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1) !important;
+  padding-top: calc(16px + env(safe-area-inset-top, 0px)) !important;
+  padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px)) !important;
+}
+
+html.is-tablet-device body.tablet-drawer-open .app-sidebar {
+  transform: translateX(0) !important;
+  box-shadow: 12px 0 40px rgba(0, 0, 0, 0.48) !important;
+}
+
+html.is-tablet-device body.tablet-drawer-open {
+  overflow: hidden !important;
+}
+
+/* 서랍 배경 반투명 백드롭 */
+html.is-tablet-device .tablet-sidebar-backdrop {
+  display: block !important;
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 50 !important;
+  background: rgba(2, 6, 23, 0.58);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.22s ease;
+}
+
+html.is-tablet-device body.tablet-drawer-open .tablet-sidebar-backdrop {
+  opacity: 1 !important;
+  pointer-events: auto !important;
+}
+
+/* 본문 메인 영역 풀폭 확보 */
+html.is-tablet-device .app-shell {
+  display: block !important;
+  max-width: 100% !important;
+}
+
+html.is-tablet-device main {
+  width: 100% !important;
+  padding: 14px 16px 24px !important;
+}
+
+/* 1023px 이하 화면에서는 JS 로딩 전부터 즉시 상단 바 & 서랍형 사이드바 적용 */
+@media (max-width: 1023px) {
+  .tablet-topbar {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    flex-wrap: nowrap !important;
+    gap: 8px !important;
+    position: sticky !important;
+    top: 0 !important;
+    z-index: 40 !important;
+    width: 100% !important;
+    padding: calc(10px + env(safe-area-inset-top, 0px)) 14px 10px !important;
+    background: rgba(15, 23, 42, 0.95);
+    border-bottom: 1px solid rgba(56, 189, 248, 0.32);
+    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.3);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+  }
+
+  .app-sidebar {
+    position: fixed !important;
+    top: 0 !important;
+    left: 0 !important;
+    bottom: 0 !important;
+    z-index: 60 !important;
+    width: min(320px, 86vw) !important;
+    max-width: 320px !important;
+    height: 100dvh !important;
+    min-height: 100dvh !important;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch;
+    transform: translateX(-105%) !important;
+    transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1) !important;
+    padding-top: calc(16px + env(safe-area-inset-top, 0px)) !important;
+    padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+
+  body.tablet-drawer-open .app-sidebar {
+    transform: translateX(0) !important;
+    box-shadow: 12px 0 40px rgba(0, 0, 0, 0.48) !important;
+  }
+
+  body.tablet-drawer-open {
+    overflow: hidden !important;
+  }
+
+  .tablet-sidebar-backdrop {
+    display: block !important;
+    position: fixed !important;
+    inset: 0 !important;
+    z-index: 50 !important;
+    background: rgba(2, 6, 23, 0.58);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.22s ease;
+  }
+
+  body.tablet-drawer-open .tablet-sidebar-backdrop {
+    opacity: 1 !important;
+    pointer-events: auto !important;
+  }
+
+  .app-shell {
+    display: block !important;
+    max-width: 100% !important;
+  }
+
+  main {
+    width: 100% !important;
+    padding: 14px 16px 24px !important;
+  }
+}
+
+/* ==========================================================================
+   3. 태블릿/모바일 터치 UX · iOS 입력 확대 방지 · 길게 누르기 차단
+   ========================================================================== */
+html.is-tablet-device input,
+html.is-tablet-device textarea,
+html.is-tablet-device select {
+  font-size: 16px !important;
+}
+
+html.is-tablet-device .q-choice,
+html.is-tablet-device .flip-card,
+html.is-tablet-device .album-card-frame,
+html.is-tablet-device .album-card-frame img,
+html.is-tablet-device .gugudan-tablet-numpad-btn,
+html.is-tablet-device #pack-rip-strip {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* 카드팩 찢기 드래그 영역 확대 & 스크롤 제스처 충돌 차단 */
+html.is-tablet-device .pack-rip-wrapper,
+html.is-tablet-device #pack-rip-strip {
+  touch-action: none !important;
+}
+
+html.is-tablet-device #pack-rip-strip {
+  min-height: 52px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+
+/* 10장 카드팩 전체화면: 100dvh + 하단 안전 영역 */
+html.is-tablet-device .pack-fullscreen-overlay {
+  min-height: 100dvh !important;
+  height: 100dvh !important;
+  overflow-y: auto !important;
+  padding-top: calc(14px + env(safe-area-inset-top, 0px)) !important;
+  padding-bottom: calc(28px + env(safe-area-inset-bottom, 0px)) !important;
+}
+
+/* 구구단 챌린지: 태블릿·모바일 한 화면 컴팩트 맞춤 */
+html.is-tablet-device body.tablet-gugudan-active #main-stage section {
+  padding: 16px 18px !important;
+}
+
+html.is-tablet-device body.tablet-gugudan-active .gugudan-tablet-numpad-btn {
+  padding-top: 13px !important;
+  padding-bottom: 13px !important;
+  touch-action: manipulation;
+  transition: transform 0.06s ease, background-color 0.06s ease;
+}
+
+html.is-tablet-device body.tablet-gugudan-active .gugudan-tablet-numpad-btn.is-pressed {
+  transform: scale(0.94);
+  filter: brightness(0.92);
+}
+
+/* 태블릿 가로 모드 10장 카드팩 5열 x 2행 정렬 */
+@media (any-pointer: coarse) and (min-width: 900px) and (max-width: 1440px) {
+  .pack-stage-10 {
+    grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+    gap: 12px !important;
+  }
+}
+
+/* ==========================================================================
+   4. 스마트폰(모바일) 전용 세밀 최적화 (767px 이하)
+   ========================================================================== */
+@media (max-width: 767px) {
+  .tablet-topbar {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    flex-wrap: nowrap !important;
+    padding: calc(8px + env(safe-area-inset-top, 0px)) 10px 8px !important;
+    gap: 6px !important;
+  }
+
+  /* 모바일 하단 빠른 탭 바 (문제 풀이 집중 모드 · 사이드바 열림 시 자동 숨김) */
+  .mobile-bottom-nav {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 45;
+    display: flex !important;
+    align-items: center;
+    justify-content: space-around;
+    gap: 4px;
+    padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px));
+    background: rgba(15, 23, 42, 0.96);
+    border-top: 1px solid rgba(56, 189, 248, 0.3);
+    box-shadow: 0 -6px 20px rgba(0, 0, 0, 0.35);
+    color: #cbd5e1;
+  }
+
+  body:not(.theme-arcade) .mobile-bottom-nav {
+    background: rgba(255, 255, 255, 0.97);
+    border-top: 1px solid #bae6fd;
+    box-shadow: 0 -4px 16px rgba(15, 23, 42, 0.08);
+    color: #475569;
+  }
+
+  body.mobile-focus-mode .mobile-bottom-nav,
+  body.tablet-drawer-open .mobile-bottom-nav {
+    display: none !important;
+  }
+
+  .mobile-bottom-nav .mob-nav-item.is-active {
+    background: rgba(14, 165, 233, 0.22);
+    color: #38bdf8;
+  }
+
+  body:not(.theme-arcade) .mobile-bottom-nav .mob-nav-item.is-active {
+    background: #e0f2fe;
+    color: #0284c7;
+  }
+
+  /* 하단 탭 바가 본문 마지막 버튼을 가리지 않도록 하단 여백 확보 */
+  body:not(.mobile-focus-mode) main {
+    padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+
+  /* 토스트 알림을 모바일 상단 바 바로 아래 중앙으로 이동 */
+  #toast-container {
+    top: calc(60px + env(safe-area-inset-top, 0px)) !important;
+    bottom: auto !important;
+    left: 12px !important;
+    right: 12px !important;
+    align-items: center !important;
+  }
+}
+
+/* ==========================================================================
+   5. 좁은 스마트폰 화면 (639px 이하) 컴팩트 정돈
+   ========================================================================== */
+@media (max-width: 639px) {
+  /* 타이틀 축약하여 우측 🎁팩 · 🔐금고 · ☁️ 버튼 1줄 공간 확보 */
+  .tablet-topbar-title-full {
+    display: none !important;
+  }
+
+  .tablet-topbar-title-short {
+    display: inline-block !important;
+  }
+
+  html.is-tablet-device main,
+  main {
+    padding-left: 10px !important;
+    padding-right: 10px !important;
+    padding-top: 10px !important;
+  }
+
+  /* 대시보드 · 시험 · 스티커 · 금고 카드 패딩 컴팩트화 */
+  #main-stage section.p-7,
+  #main-stage section.p-8,
+  #main-stage section.p-9,
+  #main-stage section > div.p-7,
+  #main-stage section > div.p-8,
+  #activity-log-report-box {
+    padding: 16px !important;
+    border-radius: 22px !important;
+  }
+
+  #main-stage h2.text-3xl {
+    font-size: 1.35rem !important;
+    line-height: 1.3 !important;
+  }
+
+  #main-stage h3.text-2xl {
+    font-size: 1.15rem !important;
+    line-height: 1.35 !important;
+  }
+
+  /* 모달 모바일 여백 최적화 */
+  #app-modal {
+    padding: 10px !important;
+  }
+
+  #app-modal-box {
+    padding: 18px !important;
+    border-radius: 22px !important;
+    max-height: 88dvh !important;
+  }
+
+  /* 카드 앨범 모바일 2열 정렬 */
+  #albumGrid.album-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px !important;
+  }
+
+  /* 최근 7일 비교표 4컬럼 모바일 1줄 맞춤 */
+  #activity-log-report-box .grid-cols-12 {
+    padding: 8px 10px !important;
+    gap: 4px !important;
+  }
+
+  #activity-log-report-box .grid-cols-12 > div {
+    font-size: 11px !important;
+    white-space: nowrap;
+  }
+}
