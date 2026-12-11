@@ -6,7 +6,7 @@
 function updateSidebarUI() {
   const album = loadAlbum();
   const albumKinds = Object.keys(album).length;
-  const unreviewedWrong = state.wrongNotes.filter(w => !w.reviewed).length;
+  const unreviewedWrong = (state.wrongNotes || []).filter(w => !w.reviewed).length;
   const learned250 = HANJA_250.filter(h => isMasteredStat(state.hanjaStats?.[h.char])).length;
 
   const progText = document.getElementById('sidebar-pack-progress-text');
@@ -278,7 +278,7 @@ function renderStage() {
   else if (currentTab === 'gugudan') renderGugudanHome(root);
   else if (currentTab === 'history') renderHistoryHome(root);
   else if (currentTab === 'dashboard') renderDashboardView(root);
-  else if (currentTab === 'wrong') renderWrongNoteView(root);
+  else if (currentTab === 'wrong') renderWrongNotes(root);
   else if (currentTab === 'check250') renderCheck250View(root);
   else if (currentTab === 'mock') renderMockHome(root);
   else if (currentTab === 'pack') renderPackOpeningView(root);
