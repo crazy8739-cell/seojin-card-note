@@ -1,5 +1,7 @@
-// 19. 태블릿(패드) · 모바일 전용 독립 최적화 플러그인 (한글 복구판)
-// - 상단 메뉴바 클릭/터치 반응 및 왼쪽 서랍 사이드바 열기/닫기 안정화
+// 19. 태블릿(아이패드 프로 · 샤오신패드) & 모바일 전용 독립 최적화 플러그인
+// - 아이패드 프로(iPadOS Safari)와 샤오신패드(Android Chrome/태블릿) 양쪽 모두 좌측 메뉴판 상시 고정
+// - 안드로이드 당겨서 새로고침(pull-to-refresh) · 가로 스와이프 뒤로가기 실수 방지
+// - 구구단 숫자패드 0ms 즉시 터치 반응, 가상 키보드 자동 스크롤, 슬립 복귀 자동 클라우드 동기화
 (function initTabletOptimize() {
   function injectTabletStyles() {
     if (document.getElementById('tablet-optimize-inline-css')) return;
@@ -14,6 +16,22 @@
       .tablet-topbar-title-short {
         display: none;
       }
+
+      /* 태블릿/모바일 터치 하이라이트 제거 및 300ms 클릭 딜레이 차단 */
+      html.is-tablet-device,
+      html.is-tablet-device body {
+        overscroll-behavior-y: contain;
+        overscroll-behavior-x: none;
+        -webkit-tap-highlight-color: transparent;
+      }
+      html.is-tablet-device button,
+      html.is-tablet-device a,
+      html.is-tablet-device label,
+      html.is-tablet-device [onclick] {
+        touch-action: manipulation;
+        -webkit-tap-highlight-color: transparent;
+      }
+
       #tablet-top-vault-btn.vault-has-note {
         background: rgba(244, 63, 94, 0.28) !important;
         border-color: rgba(251, 113, 133, 0.8) !important;
@@ -25,7 +43,7 @@
         color: #fef3c7 !important;
       }
 
-      /* 태블릿 & 모바일 공통 상단 1줄 바 (iOS 노치 번짐 방지 위해 불투명 배경) */
+      /* 태블릿 & 모바일 공통 상단 1줄 바 (iOS/Android 상태바 노치 번짐 방지 불투명 배경) */
       html.is-tablet-device .tablet-topbar {
         display: flex !important;
         align-items: center !important;
@@ -37,7 +55,7 @@
         top: 0 !important;
         z-index: 70 !important;
         width: 100% !important;
-        padding: calc(10px + env(safe-area-inset-top, 0px)) 14px 10px !important;
+        padding: calc(8px + env(safe-area-inset-top, 0px)) 14px 8px !important;
         background: #0f172a !important;
         border-bottom: 1px solid rgba(56, 189, 248, 0.32) !important;
         box-shadow: 0 4px 18px rgba(0, 0, 0, 0.3) !important;
@@ -70,59 +88,7 @@
         color: #be123c !important;
       }
 
-      /* 슬라이드 서랍형 왼쪽 사이드바 */
-      html.is-tablet-device .app-sidebar {
-        position: fixed !important;
-        top: 0 !important;
-        left: 0 !important;
-        bottom: 0 !important;
-        z-index: 80 !important;
-        width: min(320px, 86vw) !important;
-        max-width: 320px !important;
-        height: 100dvh !important;
-        min-height: 100dvh !important;
-        overflow-y: auto !important;
-        -webkit-overflow-scrolling: touch;
-        transform: translateX(-105%) !important;
-        transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1) !important;
-        padding-top: calc(16px + env(safe-area-inset-top, 0px)) !important;
-        padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px)) !important;
-        backdrop-filter: none !important;
-        -webkit-backdrop-filter: none !important;
-      }
-      html.is-tablet-device body.tablet-drawer-open .app-sidebar {
-        transform: translateX(0) !important;
-        box-shadow: 12px 0 40px rgba(0, 0, 0, 0.48) !important;
-      }
-      html.is-tablet-device body.tablet-drawer-open {
-        overflow: hidden !important;
-      }
-
-      html.is-tablet-device .tablet-sidebar-backdrop {
-        display: block !important;
-        position: fixed !important;
-        inset: 0 !important;
-        z-index: 75 !important;
-        background: rgba(2, 6, 23, 0.58);
-        opacity: 0;
-        pointer-events: none;
-        transition: opacity 0.22s ease;
-      }
-      html.is-tablet-device body.tablet-drawer-open .tablet-sidebar-backdrop {
-        opacity: 1 !important;
-        pointer-events: auto !important;
-      }
-
-      html.is-tablet-device .app-shell {
-        display: block !important;
-        max-width: 100% !important;
-      }
-      html.is-tablet-device main {
-        width: 100% !important;
-        padding: 14px 16px 24px !important;
-      }
-
-      /* iOS 입력 확대 방지 및 터치 선택 제한 */
+      /* iOS / Android 입력창 자동 확대 방지 및 터치 선택 제한 */
       html.is-tablet-device input,
       html.is-tablet-device textarea,
       html.is-tablet-device select {
@@ -169,6 +135,7 @@
         filter: brightness(0.92);
       }
 
+      /* 태블릿 가로 모드 10장 카드팩 5열 x 2행 정렬 */
       @media (any-pointer: coarse) and (min-width: 900px) and (max-width: 1440px) {
         .pack-stage-10 {
           grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
@@ -176,12 +143,14 @@
         }
       }
 
-      @media (min-width: 768px) {
-        html.is-tablet-device .tablet-topbar {
-          padding: calc(8px + env(safe-area-inset-top, 0px)) 12px 8px !important;
-        }
+      /* ======================================================================
+         태블릿 전용 (680px 이상: 아이패드 프로 · 샤오신패드 가로/세로 모두 포함)
+         - 좌측 메뉴판(.app-sidebar) 항상 고정 표시!
+         ====================================================================== */
+      @media (min-width: 680px) {
         html.is-tablet-device #tablet-menu-toggle-btn,
-        html.is-tablet-device .tablet-sidebar-backdrop {
+        html.is-tablet-device .tablet-sidebar-backdrop,
+        html.is-tablet-device .mobile-bottom-nav {
           display: none !important;
         }
         html.is-tablet-device body.tablet-drawer-open {
@@ -195,40 +164,93 @@
         }
         html.is-tablet-device .app-sidebar {
           position: sticky !important;
-          top: calc(46px + env(safe-area-inset-top, 0px)) !important;
+          top: calc(44px + env(safe-area-inset-top, 0px)) !important;
           left: auto !important;
           bottom: auto !important;
           z-index: 30 !important;
-          width: 268px !important;
-          min-width: 268px !important;
-          max-width: 268px !important;
-          height: calc(100dvh - 46px - env(safe-area-inset-top, 0px)) !important;
+          width: 254px !important;
+          min-width: 254px !important;
+          max-width: 254px !important;
+          height: calc(100dvh - 44px - env(safe-area-inset-top, 0px)) !important;
           min-height: 0 !important;
           overflow-y: auto !important;
+          -webkit-overflow-scrolling: touch;
           transform: none !important;
           transition: none !important;
           box-shadow: none !important;
           flex-shrink: 0 !important;
-          padding: 12px 12px calc(18px + env(safe-area-inset-bottom, 0px)) !important;
+          padding: 10px 10px calc(20px + env(safe-area-inset-bottom, 0px)) !important;
+        }
+        html.is-tablet-device .app-sidebar .sidebar-title {
+          font-size: 14px !important;
+        }
+        html.is-tablet-device .app-sidebar .sidebar-sub {
+          font-size: 11px !important;
+        }
+        html.is-tablet-device #sidebar-nav .nav-btn {
+          padding: 7px 10px !important;
+          font-size: 13px !important;
+          line-height: 1.28 !important;
         }
         html.is-tablet-device main {
           flex: 1 1 auto !important;
           width: auto !important;
           min-width: 0 !important;
-          padding: 10px 14px 20px !important;
+          padding: 12px 16px calc(24px + env(safe-area-inset-bottom, 0px)) !important;
         }
       }
 
-      @media (max-width: 767px) {
+      /* ======================================================================
+         스마트폰 전용 (679px 이하): 슬라이드 서랍 메뉴 + 하단 빠른 탭 바
+         ====================================================================== */
+      @media (max-width: 679px) {
         html.is-tablet-device .tablet-topbar {
           padding: calc(8px + env(safe-area-inset-top, 0px)) 10px 8px !important;
           gap: 6px !important;
         }
         html.is-tablet-device .app-sidebar {
-          width: min(285px, 84vw) !important;
-          padding: calc(10px + env(safe-area-inset-top, 0px)) 10px calc(16px + env(safe-area-inset-bottom, 0px)) !important;
+          position: fixed !important;
+          top: 0 !important;
+          left: 0 !important;
+          bottom: 0 !important;
+          z-index: 80 !important;
+          width: min(290px, 85vw) !important;
+          max-width: 290px !important;
+          height: 100dvh !important;
+          min-height: 100dvh !important;
+          overflow-y: auto !important;
+          -webkit-overflow-scrolling: touch;
+          transform: translateX(-105%) !important;
+          transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1) !important;
+          padding: calc(12px + env(safe-area-inset-top, 0px)) 10px calc(20px + env(safe-area-inset-bottom, 0px)) !important;
+        }
+        html.is-tablet-device body.tablet-drawer-open .app-sidebar {
+          transform: translateX(0) !important;
+          box-shadow: 12px 0 40px rgba(0, 0, 0, 0.48) !important;
+        }
+        html.is-tablet-device body.tablet-drawer-open {
+          overflow: hidden !important;
+        }
+        html.is-tablet-device .tablet-sidebar-backdrop {
+          display: block !important;
+          position: fixed !important;
+          inset: 0 !important;
+          z-index: 75 !important;
+          background: rgba(2, 6, 23, 0.58);
+          opacity: 0;
+          pointer-events: none;
+          transition: opacity 0.22s ease;
+        }
+        html.is-tablet-device body.tablet-drawer-open .tablet-sidebar-backdrop {
+          opacity: 1 !important;
+          pointer-events: auto !important;
+        }
+        html.is-tablet-device .app-shell {
+          display: block !important;
+          max-width: 100% !important;
         }
         html.is-tablet-device main {
+          width: 100% !important;
           padding: 8px 8px calc(76px + env(safe-area-inset-bottom, 0px)) !important;
         }
         body.mobile-focus-mode main {
@@ -275,9 +297,6 @@
           right: 12px !important;
           align-items: center !important;
         }
-      }
-
-      @media (max-width: 639px) {
         .tablet-topbar-title-full {
           display: none !important;
         }
@@ -303,13 +322,23 @@
 
   injectTabletStyles();
 
+  // 아이패드 프로(iPadOS Safari 데스크톱 모드 포함) & 샤오신패드(Android 태블릿) 정밀 감지
   function isTabletOrTouchDevice() {
     try {
       const ua = navigator.userAgent || '';
       const isIPadDesktopMode = /Macintosh/i.test(ua) && navigator.maxTouchPoints > 1;
-      const isMobileOrTabletUA = /Android|iPad|iPhone|iPod|Tablet|Silk/i.test(ua);
+      const isAndroidTabletOrMobile = /Android/i.test(ua);
+      const isMobileOrTabletUA = /iPad|iPhone|iPod|Tablet|Silk|Lenovo|TB-|Xiaoxin/i.test(ua);
       const isPrimaryCoarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
-      return Boolean(isMobileOrTabletUA || isIPadDesktopMode || isPrimaryCoarse || window.innerWidth < 1024);
+      const isAnyCoarseNoHover = window.matchMedia && window.matchMedia('(any-pointer: coarse) and (hover: none)').matches;
+      return Boolean(
+        isIPadDesktopMode ||
+        isAndroidTabletOrMobile ||
+        isMobileOrTabletUA ||
+        isPrimaryCoarse ||
+        isAnyCoarseNoHover ||
+        window.innerWidth < 1024
+      );
     } catch {
       return false;
     }
@@ -621,43 +650,6 @@
   }
 
   function hookAppLifecycle() {
-    const sidebar = document.querySelector('.app-sidebar');
-    if (sidebar && !sidebar._tabletMenuDelegated) {
-      sidebar._tabletMenuDelegated = true;
-      sidebar.addEventListener('click', (e) => {
-        const btn = e.target && e.target.closest ? e.target.closest('button[data-tab], button[onclick]') : null;
-        if (!btn) return;
-        const tabName = btn.dataset && btn.dataset.tab;
-        if (tabName) {
-          e.preventDefault();
-          e.stopPropagation();
-          closeTabletDrawer();
-          if (typeof window.switchTab === 'function') {
-            window.switchTab(tabName);
-          } else {
-            window.currentTab = tabName;
-            if (typeof window.renderStage === 'function') window.renderStage();
-          }
-          return;
-        }
-        const onclickAttr = btn.getAttribute('onclick') || '';
-        const match = onclickAttr.match(/switchTab\(\s*['"]([^'"]+)['"]\s*\)/);
-        if (match && match[1]) {
-          e.preventDefault();
-          e.stopPropagation();
-          closeTabletDrawer();
-          if (typeof window.switchTab === 'function') {
-            window.switchTab(match[1]);
-          } else {
-            window.currentTab = match[1];
-            if (typeof window.renderStage === 'function') window.renderStage();
-          }
-          return;
-        }
-        setTimeout(() => closeTabletDrawer(), 60);
-      });
-    }
-
     if (typeof window.switchTab === 'function' && !window.switchTab._tabletHooked) {
       const origSwitchTab = window.switchTab;
       window.switchTab = function () {
