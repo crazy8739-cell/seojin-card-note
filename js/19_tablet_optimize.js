@@ -1309,6 +1309,7 @@
         const res = origRender.apply(this, arguments);
         decorateGugudanForTablet();
         organizeAlbumSectionUI();
+        syncTabletTopbarStats();
         return res;
       };
       window.renderStage._tabletHooked = true;
@@ -1345,13 +1346,15 @@
     if (isTabletOrTouchDevice()) {
       document.documentElement.classList.add('is-tablet-device');
       disablePcQhdScalingOnTablet();
+      injectTopbarAndBackdrop();
+      syncTabletTopbarStats();
     } else {
       document.documentElement.classList.remove('is-tablet-device');
       closeTabletDrawer();
     }
   }
 
-  window.addEventListener('load', () => {
+  function bootTabletOptimize() {
     injectTabletStyles();
     applyDeviceClass();
     injectTopbarAndBackdrop();
@@ -1360,6 +1363,13 @@
     syncTabletTopbarStats();
     decorateGugudanForTablet();
     organizeAlbumSectionUI();
+  }
+
+  bootTabletOptimize();
+
+  window.addEventListener('DOMContentLoaded', bootTabletOptimize);
+  window.addEventListener('load', () => {
+    bootTabletOptimize();
     bindInstantGugudanNumpadTouch();
     bindKeyboardAutoScroll();
     bindPackRipTouchGuard();
