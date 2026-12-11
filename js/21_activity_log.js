@@ -256,15 +256,19 @@
     const isOver = lim.enabled && elapsedSec >= limitSec;
 
     let bar = document.getElementById('album-timer-status-bar');
+    const timerSlot = document.getElementById('album-clean-timer-slot');
     if (!bar) {
       bar = document.createElement('div');
       bar.id = 'album-timer-status-bar';
-      secEl.insertBefore(bar, secEl.firstChild);
+      if (timerSlot) timerSlot.appendChild(bar);
+      else secEl.insertBefore(bar, secEl.firstChild);
+    } else if (timerSlot && bar.parentNode !== timerSlot) {
+      timerSlot.appendChild(bar);
     }
 
     if (lim.enabled) {
       const remainSec = Math.max(0, limitSec - elapsedSec);
-      bar.className = `mb-4 px-4 py-2.5 rounded-2xl border flex items-center justify-between flex-wrap gap-2 text-xs font-extrabold ${
+      bar.className = `px-3 py-1.5 rounded-full border inline-flex items-center gap-2 text-xs font-extrabold ${
         isOver
           ? 'bg-rose-50 border-rose-300 text-rose-800'
           : remainSec <= 180
@@ -272,16 +276,18 @@
             : 'bg-skyNote-50 border-skyNote-200 text-skyNote-800'
       }`;
       bar.innerHTML = `
-        <span>⏱️ 오늘 카드 앨범 구경: <b>${formatDurationKo(elapsedSec)}</b> / ${getTodayAlbumLimitMin()}분 (남은 시간: <b>${formatDurationKo(remainSec)}</b>)</span>
-        <button type="button" onclick="extendAlbumLimitTodayWithAdminPw()" class="px-3 py-1 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 cursor-pointer">
-          🔐 +10분 연장
+        <span>⏱️ <b>${formatDurationKo(elapsedSec)}</b> / ${getTodayAlbumLimitMin()}분 (남은 <b>${formatDurationKo(remainSec)}</b>)</span>
+        <button type="button" onclick="extendAlbumLimitTodayWithAdminPw()" class="album-timer-mini-btn">
+          🔐 +10분
         </button>
       `;
     } else {
-      bar.className = 'mb-4 px-4 py-2 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between flex-wrap gap-2 text-xs font-extrabold text-slate-600';
+      bar.className = 'px-3 py-1.5 rounded-full bg-slate-50 border border-slate-200 inline-flex items-center gap-2 text-xs font-extrabold text-slate-600';
       bar.innerHTML = `
-        <span>⏱️ 오늘 카드 앨범 구경 시간: <b>${formatDurationKo(elapsedSec)}</b></span>
-        <span class="text-slate-400">시간 제한 OFF (학습 현황에서 설정 가능)</span>
+        <span>⏱️ 오늘 구경 <b>${formatDurationKo(elapsedSec)}</b></span>
+        <button type="button" onclick="openAlbumLimitSettingsModal()" class="album-timer-mini-btn" title="카드 앨범 시간 제한 설정">
+          제한 OFF ⚙️
+        </button>
       `;
     }
 

@@ -3,7 +3,116 @@
     /*************************************************************************
      * 6-6. 퀴즈 러너 · 오답노트
      *************************************************************************/
+    function ensureQuizRunnerContrastStyles() {
+      if (document.getElementById('quiz-runner-contrast-css')) return;
+      const style = document.createElement('style');
+      style.id = 'quiz-runner-contrast-css';
+      style.textContent = `
+        /* 한자 특정 글자 노란색 강조 (다크/라이트 모두 선명하게) */
+        .quiz-stage-card .hanja-yellow-focus,
+        .quiz-stage-card mark,
+        .quiz-stage-card .quiz-hanja-highlight u,
+        .quiz-stage-card .quiz-question-text u,
+        .quiz-stage-card .quiz-subbox u {
+          color: #b45309 !important;
+          background: #fef08a !important;
+          border-bottom: 3px solid #eab308 !important;
+          text-decoration: none !important;
+          padding: 0 6px;
+          border-radius: 10px;
+          font-weight: 800;
+        }
+        body.theme-arcade .quiz-stage-card .hanja-yellow-focus,
+        body.theme-arcade .quiz-stage-card mark,
+        body.theme-arcade .quiz-stage-card .quiz-hanja-highlight u,
+        body.theme-arcade .quiz-stage-card .quiz-question-text u,
+        body.theme-arcade .quiz-stage-card .quiz-subbox u {
+          color: #fde047 !important;
+          background: rgba(250, 204, 21, 0.22) !important;
+          border-bottom: 3px solid #facc15 !important;
+          text-shadow: 0 0 18px rgba(250, 204, 21, 0.45);
+        }
+        body.theme-arcade .quiz-stage-card .text-amber-500,
+        body.theme-arcade .quiz-stage-card .text-amber-600,
+        body.theme-arcade .quiz-stage-card .text-yellow-500,
+        body.theme-arcade .quiz-stage-card .text-yellow-600 {
+          color: #fde047 !important;
+        }
+
+        /* 다크 아케이드 테마 객관식 보기 선명한 고대비 보정 */
+        body.theme-arcade .quiz-stage-card .q-choice.q-choice-default {
+          background: rgba(15, 36, 61, 0.88) !important;
+          border-color: rgba(56, 189, 248, 0.38) !important;
+          color: #f8fafc !important;
+        }
+        body.theme-arcade .quiz-stage-card .q-choice.q-choice-default:hover:not(:disabled) {
+          background: rgba(14, 165, 233, 0.24) !important;
+          border-color: #38bdf8 !important;
+        }
+        body.theme-arcade .quiz-stage-card .q-choice.q-choice-default .q-choice-text {
+          color: #f8fafc !important;
+        }
+        body.theme-arcade .quiz-stage-card .q-choice .q-choice-num {
+          background: rgba(15, 23, 42, 0.92) !important;
+          border-color: rgba(148, 163, 184, 0.48) !important;
+          color: #f1f5f9 !important;
+        }
+        body.theme-arcade .quiz-stage-card .q-choice.is-correct {
+          background: rgba(16, 185, 129, 0.22) !important;
+          border-color: #34d399 !important;
+          color: #a7f3d0 !important;
+        }
+        body.theme-arcade .quiz-stage-card .q-choice.is-correct .q-choice-text {
+          color: #a7f3d0 !important;
+        }
+        body.theme-arcade .quiz-stage-card .q-choice.is-wrong {
+          background: rgba(244, 63, 94, 0.22) !important;
+          border-color: #fb7185 !important;
+          color: #fecdd3 !important;
+        }
+        body.theme-arcade .quiz-stage-card .q-choice.is-wrong .q-choice-text {
+          color: #fecdd3 !important;
+        }
+        body.theme-arcade .quiz-stage-card .q-choice.is-dimmed {
+          background: rgba(15, 23, 42, 0.55) !important;
+          border-color: rgba(71, 85, 105, 0.45) !important;
+          opacity: 0.6;
+        }
+        body.theme-arcade .quiz-stage-card .q-choice.is-dimmed .q-choice-text {
+          color: #cbd5e1 !important;
+        }
+      `;
+      (document.head || document.documentElement).appendChild(style);
+    }
+
+    function escapeQuizRegExp(str) {
+      return String(str || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    }
+
+    // 한자어(2글자 이상)나 문장 속 출제 대상 한자를 선명한 노란색으로 강조
+    function formatQuizHighlightText(text, q, isSubBox = false) {
+      const raw = String(text || '');
+      if (!raw) return '';
+      // 이미 HTML 강조 태그가 들어 있으면 그대로 살림
+      if (/<(span|mark|u|b|strong)\b/i.test(raw)) return raw;
+
+      const explicitTarget = q.highlightTarget || q.targetChar || q.focusChar || '';
+      let target = explicitTarget;
+      if (!target && q.hanjaChar && !q.choiceIsHanja) {
+        const compactLen = raw.replace(/\s+/g, '').length;
+        if (compactLen >= 2 && raw.includes(q.hanjaChar)) {
+          if (!isSubBox || /노란|강조|밑줄|색칠|표시|한자/.test(String(q.question || '') + String(q.type || ''))) {
+            target = q.hanjaChar;
+          }
+        }
+      }
+      if (!target || !raw.includes(target)) return raw;
+      const re = new RegExp(escapeQuizRegExp(target), 'g');
+      return raw.replace(re, `<span class="hanja-yellow-focus">${target}</span>`);
+    }
+
     function renderQuizRunner(root) {
+      ensureQuizRunnerContrastStyles();
       const s = quizSession;
       if (!s) return;
 
@@ -44,9 +153,15 @@
       const isSpelling = q.inputType === 'spelling';
       const isHanjaText = q.inputType === 'hanja_text';
       const isDirectInput = isSpelling || isHanjaText;
+      const hintDisplayText = q.hintText || (Array.isArray(q.hints) ? q.hints.join(' / ') : '');
+      const answeredCount = s.questions.filter((item) => s.responses?.has(item)).length;
+      const allAnswered = answeredCount >= s.questions.length;
+      const isLastQuestion = s.index + 1 >= s.questions.length;
+      const highlightHtml = q.highlight ? formatQuizHighlightText(q.highlight, q, false) : '';
+      const subBoxHtml = q.subBox ? formatQuizHighlightText(q.subBox, q, true) : '';
 
       root.innerHTML = `
-        <section class="bg-white rounded-3xl border-2 border-skyNote-200 p-7 shadow-sm">
+        <section class="quiz-stage-card bg-white rounded-3xl border-2 border-skyNote-200 p-7 shadow-sm">
           <div class="flex items-center justify-between flex-wrap gap-2 mb-3">
             <span class="px-3.5 py-1.5 rounded-full bg-skyNote-100 text-skyNote-700 text-xs font-extrabold">${s.title}</span>
             <div class="flex items-center gap-3">
@@ -55,7 +170,7 @@
                   s.remainingSec <= 300 ? 'bg-rose-100 text-rose-700 animate-pulse' : 'bg-indigo-100 text-indigo-700'
                 }">⏱️ ${formatTimerSec(s.remainingSec)}</span>
               ` : ''}
-              <span class="text-sm font-extrabold text-slate-600">${s.index + 1} / ${s.questions.length} 문제</span>
+              <span class="text-sm font-extrabold text-slate-600">${s.index + 1} / ${s.questions.length} 문제 (풀이 ${answeredCount}/${s.questions.length})</span>
               ${s.mode === 'virtualMock' ? `
                 <button onclick="completeCurrentQuizSession(false)" class="px-3 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold cursor-pointer">중간 제출</button>
               ` : ''}
@@ -63,29 +178,57 @@
             </div>
           </div>
 
-          <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden mb-6">
+          <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden mb-3">
             <div class="h-full bg-skyNote-500 rounded-full transition-all duration-300" style="width: ${pct}%;"></div>
           </div>
 
+          <!-- 문항 번호 바로가기 바 (이전·다음 문제 미리 확인 및 자유 이동) -->
+          ${s.questions.length > 1 ? `
+            <div class="flex items-center justify-center flex-wrap gap-1.5 mb-5">
+              ${s.questions.map((item, qIdx) => {
+                const resp = s.responses?.get(item);
+                const isCur = qIdx === s.index;
+                let pillCls = 'bg-slate-100 border-slate-300 text-slate-600 hover:border-skyNote-400';
+                if (resp) {
+                  pillCls = resp.isCorrect
+                    ? 'bg-emerald-100 border-emerald-400 text-emerald-800'
+                    : 'bg-rose-100 border-rose-400 text-rose-800';
+                }
+                if (isCur) {
+                  pillCls += ' ring-2 ring-skyNote-400 font-extrabold scale-105';
+                }
+                const numText = item.isDelayedRetry ? `🔁${qIdx + 1}` : `${qIdx + 1}`;
+                const statusIcon = resp ? (resp.isCorrect ? '✓' : '✕') : '';
+                return `
+                  <button type="button" onclick="jumpToQuizIndex(${qIdx})"
+                    title="${qIdx + 1}번 문제로 이동"
+                    class="px-2.5 py-1 rounded-lg border text-xs font-extrabold transition cursor-pointer ${pillCls}">
+                    ${numText}${statusIcon ? ` ${statusIcon}` : ''}
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          ` : ''}
+
           <div class="text-center mb-6">
-            <div class="text-xs font-extrabold text-skyNote-600 mb-2">${q.type} ${s.isRetrying ? '· 🔁 다시 풀기' : ''}</div>
+            <div class="text-xs font-extrabold text-skyNote-600 mb-2">${q.type} ${q.isDelayedRetry || s.isRetrying ? '· 🔁 틀린 문제 다시 풀기' : ''}</div>
             ${q.flagCode ? `
               <div class="my-4 inline-flex items-center justify-center p-3 bg-white rounded-2xl border-2 border-slate-200 shadow-sm">
                 <img src="${getFlagImgUrl(q.flagCode, 240)}" alt="국기 문제" class="w-44 h-28 object-cover rounded-lg border border-slate-200" />
               </div>
             ` : ''}
             ${q.highlight ? `
-              <div class="hanja-font text-7xl font-bold text-slate-800 my-4 tracking-wider">${q.highlight}</div>
+              <div class="quiz-hanja-highlight hanja-font text-7xl font-bold text-slate-800 my-4 tracking-wider">${highlightHtml}</div>
             ` : ''}
             ${q.subBox ? `
-              <div class="my-4 p-4 rounded-2xl bg-skyNote-50 border border-skyNote-200 text-base font-bold text-slate-700 leading-relaxed max-w-2xl mx-auto text-left whitespace-pre-line">
-                ${q.subBox}
+              <div class="quiz-subbox my-4 p-4 rounded-2xl bg-skyNote-50 border border-skyNote-200 text-base font-bold text-slate-700 leading-relaxed max-w-2xl mx-auto text-left whitespace-pre-line">
+                ${subBoxHtml}
               </div>
             ` : ''}
-            <h3 class="text-xl font-extrabold text-slate-800 max-w-2xl mx-auto leading-relaxed">${q.question}</h3>
-            ${q.dailyModule ? `<div class="mt-2 flex flex-wrap justify-center gap-2"><button type="button" onclick="readQuestionLoud()" class="px-3 py-1 rounded-full bg-sky-100 text-xs font-bold text-sky-900">🔊 듣기</button>${!s.isAnswered && (q.hints || []).length > (s.hintLevel || 0) ? `<button type="button" onclick="revealQuizHint()" class="px-3 py-1 rounded-full bg-amber-100 text-xs font-bold text-amber-900">💡 힌트</button>` : ''}</div>` : ''}
-            ${(s.hintLevel || 0) > 0 && q.hints ? `<p class="mt-2 text-sm text-amber-900">${q.hints.slice(0, s.hintLevel).join(' / ')}</p>` : ''}
-            ${q.evidenceTask && !s.isAnswered && q.passage ? `<div class="mt-3 p-3 rounded-xl bg-amber-50 text-left"><p class="text-xs font-bold text-amber-900 mb-2">먼저 지문에서 근거 문장을 눌러 고르세요</p>${q.passage.split(/(?<=[.!?다요]\s)/).filter(Boolean).map((sentence, idx) => `<button type="button" onclick="selectEvidenceSentence(${idx})" class="block w-full text-left p-2 mb-1 rounded border text-sm ${s.evidencePicked === idx ? 'bg-amber-200 border-amber-500 font-bold' : 'bg-white border-amber-200'}">${sentence.trim()}</button>`).join('')}</div>` : ''}
+            <h3 class="quiz-question-text text-xl font-extrabold text-slate-800 max-w-2xl mx-auto leading-relaxed">${q.question}</h3>
+            ${q.dailyModule ? `<div class="mt-2 flex flex-wrap justify-center gap-2"><button type="button" onclick="readQuestionLoud()" class="px-3 py-1 rounded-full bg-sky-100 text-xs font-bold text-sky-900 cursor-pointer">🔊 듣기</button>${!s.isAnswered && (q.hints || []).length > (s.hintLevel || 0) ? `<button type="button" onclick="revealQuizHint()" class="px-3 py-1 rounded-full bg-amber-100 text-xs font-bold text-amber-900 cursor-pointer">💡 힌트</button>` : ''}</div>` : ''}
+            ${(s.hintLevel || 0) > 0 && q.hints ? `<p class="mt-2 text-sm font-bold text-amber-500">${q.hints.slice(0, s.hintLevel).join(' / ')}</p>` : ''}
+            ${q.evidenceTask && !s.isAnswered && q.passage ? `<div class="mt-3 p-3 rounded-xl bg-amber-50 text-left max-w-2xl mx-auto"><p class="text-xs font-bold text-amber-900 mb-2">먼저 지문에서 근거 문장을 눌러 고르세요</p>${q.passage.split(/(?<=[.!?다요]\s)/).filter(Boolean).map((sentence, idx) => `<button type="button" onclick="selectEvidenceSentence(${idx})" class="block w-full text-left p-2 mb-1 rounded border text-sm cursor-pointer ${s.evidencePicked === idx ? 'bg-amber-200 border-amber-500 font-bold text-slate-900' : 'bg-white border-amber-200 text-slate-700'}">${sentence.trim()}</button>`).join('')}</div>` : ''}
             ${q.wordToSpeak && !isSpelling ? `
               <button onclick="speakEnglishWord('${q.wordToSpeak.replace(/'/g, "\\'")}')"
                 class="mt-3 inline-flex items-center gap-2 px-4 py-2 rounded-full bg-teal-50 hover:bg-teal-100 border border-teal-300 text-teal-700 text-sm font-extrabold cursor-pointer">
@@ -109,12 +252,12 @@
                 </div>
                 ${s.showHint ? `
                   <div class="mb-4 p-3 rounded-xl bg-amber-50 border border-amber-200 text-center text-sm font-extrabold text-amber-800">
-                    힌트: <span class="tracking-widest text-lg">${q.hintText}</span> (${q.correctText.length}글자)
+                    힌트: <span class="tracking-widest text-lg">${hintDisplayText}</span> (${q.correctText.length}글자)
                   </div>
                 ` : ''}
               ` : ''}
 
-              ${isHanjaText && !s.isAnswered ? `
+              ${isHanjaText && !s.isAnswered && hintDisplayText ? `
                 <div class="flex justify-center gap-2 mb-4">
                   <button onclick="toggleQuizHint()"
                     class="px-4 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-700 text-sm font-extrabold cursor-pointer">
@@ -123,7 +266,7 @@
                 </div>
                 ${s.showHint ? `
                   <div class="mb-4 p-3 rounded-xl bg-amber-50 border border-amber-200 text-center text-sm font-extrabold text-amber-800">
-                    ${q.hintText}
+                    ${hintDisplayText}
                   </div>
                 ` : ''}
               ` : ''}
@@ -151,18 +294,18 @@
           ` : `
             <div class="grid grid-cols-1 md:grid-cols-2 gap-3 max-w-2xl mx-auto mb-6">
               ${q.choices.map((choice, idx) => {
-                let cls = 'bg-slate-50 hover:bg-skyNote-50 border-slate-200 text-slate-800';
+                let cls = 'q-choice-default bg-slate-50 hover:bg-skyNote-50 border-slate-200 text-slate-900';
                 if (s.isAnswered) {
-                  if (idx === q.answer) cls = 'bg-emerald-50 border-emerald-500 text-emerald-800 ring-2 ring-emerald-200';
-                  else if (idx === s.selected) cls = 'bg-rose-50 border-rose-500 text-rose-800';
-                  else cls = 'bg-slate-50 border-slate-200 text-slate-400';
+                  if (idx === q.answer) cls = 'is-correct bg-emerald-50 border-emerald-500 text-emerald-800 ring-2 ring-emerald-200';
+                  else if (idx === s.selected) cls = 'is-wrong bg-rose-50 border-rose-500 text-rose-800';
+                  else cls = 'is-dimmed bg-slate-50 border-slate-200 text-slate-400';
                 }
                 const isBigHanja = q.choiceIsHanja;
                 return `
                   <button onclick="submitQuizChoice(${idx})" ${s.isAnswered ? 'disabled' : ''}
                     class="q-choice p-4 rounded-2xl border-2 text-left transition cursor-pointer flex items-center gap-3 ${cls}">
-                    <span class="w-8 h-8 rounded-full bg-white border border-slate-200 flex items-center justify-center text-xs font-extrabold shrink-0">${idx + 1}</span>
-                    <span class="${isBigHanja ? 'hanja-font text-3xl font-bold' : 'text-lg font-extrabold'}">${choice}</span>
+                    <span class="q-choice-num w-8 h-8 rounded-full bg-white border border-slate-200 flex items-center justify-center text-xs font-extrabold shrink-0">${idx + 1}</span>
+                    <span class="q-choice-text ${isBigHanja ? 'hanja-font text-3xl font-bold' : 'text-lg font-extrabold'}">${choice}</span>
                   </button>
                 `;
               }).join('')}
@@ -188,18 +331,76 @@
               </div>
               <p class="text-sm font-bold text-slate-600">${q.explain}</p>
             </div>
-            <div class="text-center">
-              <button onclick="nextQuizStep()" class="px-8 py-4 rounded-2xl bg-skyNote-500 hover:bg-skyNote-600 text-white font-extrabold text-lg shadow cursor-pointer">
-                ${s.index + 1 >= s.questions.length ? '결과 확인하기 🎉' : '다음 문제 → (Enter)'}
-              </button>
-            </div>
           ` : ''}
+
+          <!-- 하단 이전/다음 문제 확인 및 진행 버튼 -->
+          <div class="max-w-2xl mx-auto flex items-center justify-between gap-3 flex-wrap pt-2">
+            <button type="button" onclick="prevQuizStep()" ${s.index <= 0 ? 'disabled' : ''}
+              class="px-5 py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-700 font-extrabold text-sm cursor-pointer transition disabled:opacity-35 disabled:cursor-not-allowed">
+              ← 이전 문제
+            </button>
+
+            <div class="flex items-center gap-2 flex-wrap justify-end">
+              ${s.isAnswered ? `
+                <button type="button" onclick="nextQuizStep()"
+                  class="px-8 py-3.5 rounded-2xl bg-skyNote-500 hover:bg-skyNote-600 text-white font-extrabold text-base sm:text-lg shadow cursor-pointer transition">
+                  ${allAnswered ? '결과 확인하기 🎉' : (isLastQuestion ? '안 푼 문제로 이동 →' : '다음 문제 → (Enter)')}
+                </button>
+              ` : `
+                ${!isLastQuestion ? `
+                  <button type="button" onclick="jumpToQuizIndex(${s.index + 1})"
+                    class="px-5 py-3 rounded-2xl bg-skyNote-50 hover:bg-skyNote-100 border border-skyNote-300 text-skyNote-700 font-extrabold text-sm cursor-pointer transition">
+                    다음 문제 확인 →
+                  </button>
+                ` : (allAnswered ? `
+                  <button type="button" onclick="completeCurrentQuizSession(false)"
+                    class="px-7 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm shadow cursor-pointer transition">
+                    결과 확인하기 🎉
+                  </button>
+                ` : '')}
+              `}
+            </div>
+          </div>
         </section>
       `;
 
       if (isDirectInput && !s.isAnswered) {
         setTimeout(() => document.getElementById('spelling-answer-input')?.focus(), 30);
       }
+    }
+
+    function jumpToQuizIndex(targetIdx) {
+      const s = quizSession;
+      if (!s || !Array.isArray(s.questions)) return;
+      if (targetIdx < 0 || targetIdx >= s.questions.length) return;
+
+      s.index = targetIdx;
+      const q = s.questions[targetIdx];
+      const saved = s.responses && typeof s.responses.get === 'function' ? s.responses.get(q) : null;
+
+      if (saved) {
+        s.isAnswered = true;
+        s.selected = typeof saved.selected === 'number' ? saved.selected : (saved.isCorrect ? q.answer : -1);
+        s.typedAnswer = typeof saved.selected === 'string' ? saved.selected : (saved.typedAnswer || '');
+        s.showHint = false;
+        s.isRetrying = false;
+      } else {
+        s.isAnswered = false;
+        s.selected = null;
+        s.typedAnswer = '';
+        s.showHint = false;
+        s.isRetrying = false;
+        s.hintLevel = 0;
+        s.evidencePicked = -1;
+        q.questionStartedAt = Date.now();
+      }
+      renderStage();
+    }
+
+    function prevQuizStep() {
+      const s = quizSession;
+      if (!s || s.index <= 0) return;
+      jumpToQuizIndex(s.index - 1);
     }
 
     function updateTypedSpelling(val) {
@@ -263,7 +464,7 @@
       const elapsedMs = q.questionStartedAt ? Math.max(0, Date.now() - q.questionStartedAt) : 0;
       q.elapsedMs = elapsedMs;
       s.responses ||= new Map();
-      s.responses.set(q, { selected: s.typedAnswer, isCorrect, elapsedMs });
+      s.responses.set(q, { selected: s.typedAnswer, typedAnswer: s.typedAnswer, isCorrect, elapsedMs });
       s.isAnswered = true;
       s.selected = isCorrect ? q.answer : -1;
       processQuizEvaluation(q, isCorrect, s.typedAnswer);
@@ -290,18 +491,131 @@
       processQuizEvaluation(q, isCorrect);
     }
 
+    function upsertWrongNoteItem(q, s, isDirectInput, userWrongText) {
+      if (!Array.isArray(state.wrongNotes)) state.wrongNotes = [];
+      const nowTs = Date.now();
+      const todayDate = new Date(nowTs).toLocaleDateString('ko-KR');
+      const hasValidChoiceAns = Array.isArray(q.choices) && typeof q.answer === 'number' && q.choices[q.answer] !== undefined;
+      const resolvedCorrect = isDirectInput
+        ? (q.correctText || '')
+        : (hasValidChoiceAns ? q.choices[q.answer] : (q.correctAnswer || ''));
+      const resolvedUser = isDirectInput
+        ? `"${userWrongText}"`
+        : (Array.isArray(q.choices) && q.choices[s.selected] !== undefined ? q.choices[s.selected] : '');
+
+      // 1) 이미 오답노트에 있는 문제(재도전 중 오답 또는 동일 문제 재오답)는 새로 만들지 않고 기존 항목만 갱신
+      const normQ = String(q.question || '').trim();
+      const normHi = String(q.highlight || '').trim();
+      const normFlag = String(q.flagCode || '').trim();
+      const existIdx = state.wrongNotes.findIndex((w) => {
+        if (q.wrongNoteId && w.id === q.wrongNoteId) return true;
+        return String(w.question || '').trim() === normQ
+          && String(w.highlight || '').trim() === normHi
+          && String(w.flagCode || '').trim() === normFlag;
+      });
+
+      if (existIdx >= 0) {
+        const existing = state.wrongNotes[existIdx];
+        existing.date = todayDate;
+        existing.lastWrongAt = nowTs;
+        if (!existing.createdAt) existing.createdAt = nowTs;
+        existing.reviewed = false;
+        if (resolvedUser) existing.userAnswer = resolvedUser;
+        // 정상적인 보기·정답이 있을 때만 갱신 (깨진 undefined 값으로 기존 정답을 덮어쓰지 않음)
+        if (hasValidChoiceAns) {
+          existing.choices = [...q.choices];
+          existing.answer = q.answer;
+          existing.answerIdx = q.answer;
+          existing.correctAnswer = resolvedCorrect;
+        } else if (isDirectInput && resolvedCorrect) {
+          existing.correctAnswer = resolvedCorrect;
+          existing.correctText = resolvedCorrect;
+        }
+        state.wrongNotes.splice(existIdx, 1);
+        state.wrongNotes.unshift(existing);
+        return;
+      }
+
+      // 2) 오답노트 복습 모드에서 원본 ID가 있는데 못 찾은 경우에도 중복 추가 방지
+      if (s.mode === 'wrong' && q.wrongNoteId) return;
+
+      // 3) 완전히 새로운 오답만 신규 등록 (answer와 answerIdx 모두 저장해 호환성 100% 보장)
+      state.wrongNotes.unshift({
+        id: `w_${nowTs}_${Math.random().toString(36).slice(2, 6)}`,
+        date: todayDate,
+        createdAt: nowTs,
+        lastWrongAt: nowTs,
+        type: q.type,
+        question: q.question,
+        highlight: q.highlight || null,
+        flagCode: q.flagCode || null,
+        correctAnswer: resolvedCorrect,
+        userAnswer: resolvedUser,
+        explain: q.explain,
+        hanjaChar: q.hanjaChar || null,
+        engWord: q.engWord || null,
+        korId: q.korId || null,
+        idiomId: q.idiomId || null,
+        histId: q.histId || null,
+        choices: q.choices ? [...q.choices] : null,
+        answer: hasValidChoiceAns ? q.answer : null,
+        answerIdx: hasValidChoiceAns ? q.answer : null,
+        subBox: q.subBox || null,
+        inputType: q.inputType || null,
+        correctText: q.correctText || null,
+        acceptAnswers: q.acceptAnswers ? [...q.acceptAnswers] : null,
+        reviewed: false,
+        reviewCount: 0,
+        reviewedDates: [],
+        reviewLogs: [],
+      });
+      state.wrongNotes = state.wrongNotes.slice(0, 100);
+    }
+
     function processQuizEvaluation(q, isCorrect, userWrongText = null) {
       const s = quizSession;
       const isDirectInput = q.inputType === 'spelling' || q.inputType === 'hanja_text';
-      const usedHint = (s.hintLevel || 0) > 0;
+      const usedHint = (s.hintLevel || 0) > 0 || Boolean(s.showHint);
       playSfx(isCorrect ? 'correct' : 'wrong');
 
       if (!s.isRetrying) {
+        // 과목별 라이트너 숙달 통계 자동 업데이트
+        if (typeof updateLeitnerStat === 'function' && !q.isDelayedRetry) {
+          if (q.hanjaChar && state.hanjaStats) updateLeitnerStat(state.hanjaStats, q.hanjaChar, isCorrect, usedHint);
+          if (q.idiomId && state.idiomStats) updateLeitnerStat(state.idiomStats, q.idiomId, isCorrect, usedHint);
+          if (q.engWord && state.englishStats) updateLeitnerStat(state.englishStats, q.engWord, isCorrect, usedHint);
+          if (q.korId && state.koreanStats) updateLeitnerStat(state.koreanStats, q.korId, isCorrect, usedHint);
+          if (q.histId && state.historyStats) updateLeitnerStat(state.historyStats, q.histId, isCorrect, usedHint);
+          if (q.flagCode && state.flagStats) updateLeitnerStat(state.flagStats, q.flagCode, isCorrect, usedHint);
+          if (q.dailyModule) {
+            state.dailyLearning ||= {};
+            updateLeitnerStat(state.dailyLearning, q.dailyModule, isCorrect, usedHint);
+          }
+        }
+
         if (isCorrect) {
-          s.firstTryCorrectCount += 1;
+          if (!q.isDelayedRetry) {
+            s.firstTryCorrectCount += 1;
+          }
+          if (q.dailyKey && state.dailyPending && state.dailyPending[q.dailyKey]) {
+            delete state.dailyPending[q.dailyKey];
+          }
           recordDailyActivity(true);
         } else {
-          s.wrongIndices.add(s.index);
+          if (!q.isDelayedRetry) {
+            s.wrongIndices.add(s.index);
+            // 일반 연습·데일리 미션에서 틀린 문제는 세션 끝에서 1회 다시 풀기 자동 추가
+            const allowDelayedRetry = s.mode !== 'virtualMock' && s.mode !== 'dailyExam' && s.mode !== 'wrong';
+            if (allowDelayedRetry && !q._retryQueued) {
+              q._retryQueued = true;
+              s.questions.push({
+                ...q,
+                id: `${q.id || s.index}_retry`,
+                isDelayedRetry: true,
+                questionStartedAt: null,
+              });
+            }
+          }
           const wrongLabel = q.hanjaChar ? `${q.hanjaChar} (${q.type})`
             : q.engWord ? `${q.engWord} (${q.type})`
             : q.korId ? `${q.type}`
@@ -316,75 +630,11 @@
             state.dailyPending ||= {};
             state.dailyPending[q.dailyKey] = { question: { ...q }, nextDue: addDaysKey(1) };
           }
-          if (!q.dailyKey) state.wrongNotes.unshift({
-            id: `w_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-            date: new Date().toLocaleDateString('ko-KR'),
-            type: q.type,
-            question: q.question,
-            highlight: q.highlight || null,
-            flagCode: q.flagCode || null,
-            correctAnswer: isDirectInput ? q.correctText : q.choices[q.answer],
-            userAnswer: isDirectInput ? `"${userWrongText}"` : q.choices[s.selected],
-            explain: q.explain,
-            hanjaChar: q.hanjaChar || null,
-            engWord: q.engWord || null,
-            korId: q.korId || null,
-            idiomId: q.idiomId || null,
-            histId: q.histId || null,
-            choices: q.choices ? [...q.choices] : null,
-            answerIdx: typeof q.answer === 'number' ? q.answer : null,
-            subBox: q.subBox || null,
-            inputType: q.inputType || null,
-            correctText: q.correctText || null,
-            acceptAnswers: q.acceptAnswers ? [...q.acceptAnswers] : null,
-            reviewed: false,
-            reviewedDates: [],
-          });
-          state.wrongNotes = state.wrongNotes.slice(0, 100);
-        }
-
-        if (q.dailyModule) {
-          state.dailyLearning ||= {};
-          const dl = state.dailyLearning[q.dailyModule] ||= { seen: 0, correct: 0, hinted: 0 };
-          dl.seen += 1;
-          if (isCorrect) dl.correct += 1;
-          if (usedHint) dl.hinted += 1;
-        }
-        if (q.dailyReviewKey && isCorrect) delete state.dailyPending?.[q.dailyReviewKey];
-        if (q.hanjaChar && updateLeitnerStat(state.hanjaStats, q.hanjaChar, isCorrect, usedHint)) recordDailyNewItem('hanja');
-        if (q.engWord && updateLeitnerStat(state.englishStats, q.engWord, isCorrect, usedHint)) recordDailyNewItem('english');
-        if (q.korId && updateLeitnerStat(state.koreanStats, q.korId, isCorrect, usedHint)) recordDailyNewItem('korean');
-        if (q.idiomId && updateLeitnerStat(state.idiomStats, q.idiomId, isCorrect, usedHint)) recordDailyNewItem('idiom');
-        if (q.histId && updateLeitnerStat(state.historyStats, q.histId, isCorrect, usedHint)) recordDailyNewItem('history');
-        if (q.flagCode && updateLeitnerStat(state.flagStats, q.flagCode, isCorrect, usedHint)) recordDailyNewItem('flags');
-
-        if (q.wrongNoteId && isCorrect) {
-          markWrongNoteCorrect(q.wrongNoteId);
-        }
-
-        // B1: 오답 지연 재출제(3문제 뒤) 또는 즉시 재도전 분기
-        const isMockExam = s.mode === 'virtualMock';
-        if (!isCorrect && !isMockExam) {
-          const remainCount = s.questions.length - 1 - s.index;
-          if (remainCount >= 3 && !q.isDelayedRetry) {
-            const retryCopy = { ...q, isDelayedRetry: true, questionStartedAt: null };
-            s.questions.splice(s.index + 4, 0, retryCopy);
-          } else {
-            s.isRetrying = true;
-          }
-        } else {
-          s.isRetrying = false;
-        }
-
-        saveState();
-      } else {
-        if (isCorrect) {
-          s.isRetrying = false;
-          if (q.wrongNoteId) {
-            markWrongNoteCorrect(q.wrongNoteId);
-            saveState();
+          if (!q.dailyKey) {
+            upsertWrongNoteItem(q, s, isDirectInput, userWrongText);
           }
         }
+        if (typeof saveState === 'function') saveState();
       }
 
       renderStage();
@@ -409,22 +659,21 @@
         return;
       }
 
-      s.index += 1;
-      s.selected = null;
-      s.typedAnswer = '';
-      s.showHint = false;
-      s.isAnswered = false;
-      s.isRetrying = false;
-      s.hintLevel = 0;
-      s.evidencePicked = -1;
-
-      if (s.index >= s.questions.length) {
-        completeCurrentQuizSession(false);
+      // 다음 문항이 있으면 이동 (이미 풀었던 문항이면 상태 복원)
+      if (s.index + 1 < s.questions.length) {
+        jumpToQuizIndex(s.index + 1);
         return;
       }
 
-      s.questions[s.index].questionStartedAt = Date.now();
-      renderStage();
+      // 마지막 문항인데 앞서 건너뛴 미풀이 문항이 있다면 첫 미풀이 문항으로 안내
+      const firstUnansweredIdx = s.questions.findIndex((item) => !s.responses?.has(item));
+      if (firstUnansweredIdx >= 0) {
+        showToast(`아직 풀지 않은 ${firstUnansweredIdx + 1}번 문제로 이동해요!`, 'amber');
+        jumpToQuizIndex(firstUnansweredIdx);
+        return;
+      }
+
+      completeCurrentQuizSession(false);
     }
 
     function completeCurrentQuizSession(timedOut = false) {
@@ -541,23 +790,30 @@
       }
 
       const qs = unrev.slice(0, 15).map((w, idx) => {
-        if (Array.isArray(w.choices) && w.choices.length >= 2 && typeof w.answerIdx === 'number') {
-          const mixed = shuffleChoices(w.choices, w.answerIdx);
-          return {
-            id: `wrong_retry_${w.id}_${idx}`,
-            wrongNoteId: w.id,
-            type: `📕 오답 재도전 · ${w.type}`,
-            question: w.question,
-            highlight: w.highlight || null,
-            flagCode: w.flagCode || null,
-            subBox: w.subBox || null,
-            inputType: w.inputType || null,
-            correctText: w.correctText || null,
-            acceptAnswers: w.acceptAnswers || null,
-            choices: mixed.choices,
-            answer: mixed.answer,
-            explain: w.explain,
-          };
+        if (Array.isArray(w.choices) && w.choices.length >= 2) {
+          let rawAns = typeof w.answerIdx === 'number' && w.choices[w.answerIdx] !== undefined
+            ? w.answerIdx
+            : (typeof w.answer === 'number' && w.choices[w.answer] !== undefined
+              ? w.answer
+              : w.choices.findIndex(c => String(c).trim() === String(w.correctAnswer || '').trim()));
+          if (rawAns >= 0 && rawAns < w.choices.length) {
+            const mixed = shuffleChoices(w.choices, rawAns);
+            return {
+              id: `wrong_retry_${w.id}_${idx}`,
+              wrongNoteId: w.id,
+              type: `📕 오답 재도전 · ${w.type}`,
+              question: w.question,
+              highlight: w.highlight || null,
+              flagCode: w.flagCode || null,
+              subBox: w.subBox || null,
+              inputType: w.inputType || null,
+              correctText: w.correctText || null,
+              acceptAnswers: w.acceptAnswers || null,
+              choices: mixed.choices,
+              answer: mixed.answer,
+              explain: w.explain,
+            };
+          }
         }
         const fallbackChoices = [w.correctAnswer, w.userAnswer, '다시 확인 필요', '해당 없음'].filter(Boolean);
         const uniq = Array.from(new Set(fallbackChoices));
@@ -598,8 +854,6 @@
       const notes = state.wrongNotes || [];
       const unrevCount = notes.filter(n => !n.reviewed).length;
       const revCount = notes.length - unrevCount;
-      const today = getTodayKey();
-      const canClaimWrongBonus = notes.length > 0 && unrevCount === 0 && state.wrongBonusClaimedDate !== today;
 
       root.innerHTML = `
         <section class="bg-white rounded-3xl border-2 border-skyNote-200 p-7 shadow-sm">
@@ -607,16 +861,10 @@
             <div>
               <h2 class="text-3xl font-extrabold text-slate-800">📕 오답노트 (${notes.length}개)</h2>
               <p class="text-sm font-bold text-slate-500 mt-1">
-                미복습 <b class="text-rose-600">${unrevCount}개</b> · 복습 완료 <b class="text-emerald-600">${revCount}개</b> · 미복습을 모두 복습하면 하루 1회 보너스 카드팩을 드려요!
+                미복습 <b class="text-rose-600">${unrevCount}개</b> · 복습 완료 <b class="text-emerald-600">${revCount}개</b>
               </p>
             </div>
             <div class="flex items-center gap-2 flex-wrap">
-              ${canClaimWrongBonus ? `
-                <button onclick="claimWrongNotesClearBonus()"
-                  class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white text-sm font-extrabold shadow cursor-pointer animate-bounce">
-                  🎁 오답 0개 달성! 보너스 +1팩 받기
-                </button>
-              ` : ''}
               ${unrevCount > 0 ? `
                 <button onclick="retryUnreviewedWrongNotes()" class="px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-extrabold shadow cursor-pointer">
                   🔥 미복습 오답 (${Math.min(15, unrevCount)}문제) 바로 다시 풀기
@@ -669,26 +917,5 @@
       state.wrongNotes = [];
       saveState();
       showToast('오답노트를 깨끗이 비웠어요!', 'sky');
-      renderStage();
-    }
-
-    function claimWrongNotesClearBonus() {
-      const today = getTodayKey();
-      const notes = state.wrongNotes || [];
-      const unrevCount = notes.filter(n => !n.reviewed).length;
-      if (notes.length === 0 || unrevCount > 0) {
-        showToast('미복습 오답을 모두 복습한 뒤에 받을 수 있어요!', 'amber');
-        return;
-      }
-      if (state.wrongBonusClaimedDate === today) {
-        showToast('오늘의 오답 클리어 보너스는 이미 받았어요!', 'sky');
-        return;
-      }
-      state.wrongBonusClaimedDate = today;
-      state.packs += 1;
-      saveState();
-      playSfx('achieve');
-      launchConfetti(false, 'SR');
-      showToast('🎁 미복습 오답 0개 달성! 보너스 포켓몬 카드 +1팩을 받았어요!', 'green');
       renderStage();
     }

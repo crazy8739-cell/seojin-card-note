@@ -68,8 +68,10 @@
       const vltSig = vlt ? `${vlt.pinUpdatedAt || 0}_${(vlt.notes || []).length}_${(vlt.readNoteIds || []).length}_${(vlt.favoriteCardIds || []).length}_${vlt.favUpdatedAt || 0}` : '';
       const drl = stateObj?.dailyRoundLimit;
       const drlSig = drl ? `${drl.date || ''}_${drl.completed || 0}_${drl.extraToday || 0}_${drl.updatedAt || 0}` : '';
+      const evo = stateObj?.cardEvo;
+      const evoSig = evo ? `${evo.tickets || 0}_${evo.progress || 0}_${evo.totalEvolved || 0}_${evo.updatedAt || 0}` : '';
       const updated = stateObj?._updatedAt || 0;
-      return `${sCount}:${pCount}:${wCount}:${aKeys}:${stamps}:${tickets}:${sLogs}:${giftId}:${actSig}:${limSig}:${vltSig}:${drlSig}:${updated}`;
+      return `${sCount}:${pCount}:${wCount}:${aKeys}:${stamps}:${tickets}:${sLogs}:${giftId}:${actSig}:${limSig}:${vltSig}:${drlSig}:${evoSig}:${updated}`;
     } catch {
       return String(Date.now());
     }
@@ -323,6 +325,27 @@
     };
   }
 
+  // 포켓몬 카드 진화권 · 에너지 · 진화 기록 스마트 병합
+  function mergeCardEvoSmart(localEvo, remoteEvo) {
+    if (!localEvo && !remoteEvo) return undefined;
+    const l = localEvo && typeof localEvo === 'object' ? localEvo : {};
+    const r = remoteEvo && typeof remoteEvo === 'object' ? remoteEvo : {};
+    const preferLocal = (l.updatedAt || 0) >= (r.updatedAt || 0);
+    const histMap = new Map();
+    [...(Array.isArray(r.history) ? r.history : []), ...(Array.isArray(l.history) ? l.history : [])].forEach((h) => {
+      if (!h || !h.at) return;
+      histMap.set(`${h.at}_${h.toId || ''}`, h);
+    });
+    const history = Array.from(histMap.values()).sort((a, b) => (b.at || 0) - (a.at || 0)).slice(0, 30);
+    return {
+      tickets: preferLocal ? (Number(l.tickets) || 0) : (Number(r.tickets) || 0),
+      progress: preferLocal ? (Number(l.progress) || 0) : (Number(r.progress) || 0),
+      totalEvolved: Math.max(Number(l.totalEvolved) || 0, Number(r.totalEvolved) || 0, history.length),
+      history,
+      updatedAt: Math.max(Number(l.updatedAt) || 0, Number(r.updatedAt) || 0),
+    };
+  }
+
   function mergeStatesSmart(localState, remoteState, remoteUpdatedFallback, forcePreferRemote) {
     const l = localState && typeof localState === 'object' ? localState : {};
     const r = remoteState && typeof remoteState === 'object' ? remoteState : {};
@@ -352,6 +375,9 @@
 
     const mergedRoundLim = mergeDailyRoundLimitSmart(l.dailyRoundLimit, r.dailyRoundLimit);
     if (mergedRoundLim) nextState.dailyRoundLimit = mergedRoundLim;
+
+    const mergedEvo = mergeCardEvoSmart(l.cardEvo, r.cardEvo);
+    if (mergedEvo) nextState.cardEvo = mergedEvo;
 
     nextState._updatedAt = Math.max(localUpdated, remoteUpdated);
     return nextState;

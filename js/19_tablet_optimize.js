@@ -556,6 +556,340 @@
           white-space: nowrap;
         }
       }
+
+      /* =====================================================================
+       * 카드 앨범 깔끔 정돈 레이아웃 (PC · 태블릿 · 모바일 공통 + 다크/라이트 대응)
+       * ===================================================================== */
+      #albumSection.album-clean-layout {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+
+      #albumSection .album-clean-header {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        padding: 14px 16px;
+        border-radius: 20px;
+        background: rgba(15, 23, 42, 0.55);
+        border: 1px solid rgba(56, 189, 248, 0.24);
+      }
+      body:not(.theme-arcade) #albumSection .album-clean-header {
+        background: #f8fafc;
+        border-color: #bae6fd;
+      }
+
+      #albumSection .album-clean-header-top {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 10px 14px;
+      }
+      #albumSection .album-clean-title-wrap {
+        min-width: 0;
+        flex: 1 1 260px;
+      }
+      #albumSection .album-clean-title-wrap h2,
+      #albumSection .album-clean-title-wrap h3 {
+        margin: 0 0 4px 0 !important;
+        line-height: 1.25 !important;
+      }
+      #albumSection .album-clean-actions-wrap {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 8px;
+        flex-shrink: 0;
+      }
+      #albumSection .album-clean-primary-actions {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+      #albumSection .album-clean-primary-actions > button,
+      #albumSection .album-clean-primary-actions > label {
+        padding: 7px 12px !important;
+        border-radius: 12px !important;
+        font-size: 12px !important;
+        line-height: 1.2 !important;
+        white-space: nowrap !important;
+        margin: 0 !important;
+      }
+
+      #albumSection .album-tools-toggle-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 7px 12px !important;
+        border-radius: 12px !important;
+        font-size: 12px !important;
+        font-weight: 800 !important;
+        cursor: pointer;
+        border: 1px solid rgba(148, 163, 184, 0.35);
+        background: rgba(30, 41, 59, 0.85);
+        color: #cbd5e1;
+        transition: all 0.16s ease;
+      }
+      #albumSection .album-tools-toggle-btn:hover {
+        border-color: rgba(56, 189, 248, 0.6);
+        color: #ffffff;
+      }
+      #albumSection .album-tools-toggle-btn.is-open {
+        background: rgba(14, 165, 233, 0.22);
+        border-color: rgba(56, 189, 248, 0.7);
+        color: #7dd3fc;
+      }
+      #albumSection .album-tools-toggle-btn.has-active-flag {
+        border-color: rgba(251, 191, 36, 0.75);
+        color: #fde68a;
+      }
+      body:not(.theme-arcade) #albumSection .album-tools-toggle-btn {
+        background: #ffffff;
+        border-color: #cbd5e1;
+        color: #475569;
+      }
+      body:not(.theme-arcade) #albumSection .album-tools-toggle-btn.is-open {
+        background: #e0f2fe;
+        border-color: #38bdf8;
+        color: #0369a1;
+      }
+
+      /* 접이식 관리·도구 서랍 */
+      #albumSection .album-clean-tools-drawer {
+        padding: 11px 13px;
+        border-radius: 14px;
+        background: rgba(2, 6, 23, 0.45);
+        border: 1px dashed rgba(148, 163, 184, 0.32);
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      #albumSection .album-clean-tools-drawer.hidden {
+        display: none !important;
+      }
+      body:not(.theme-arcade) #albumSection .album-clean-tools-drawer {
+        background: #ffffff;
+        border-color: #cbd5e1;
+      }
+      #albumSection .album-clean-tools-row {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+      #albumSection .album-clean-tools-row > button,
+      #albumSection .album-clean-tools-row > label {
+        padding: 6px 11px !important;
+        border-radius: 10px !important;
+        font-size: 11.5px !important;
+        line-height: 1.2 !important;
+        margin: 0 !important;
+      }
+      #albumSection .album-clean-pool-info {
+        font-size: 11.5px !important;
+        opacity: 0.8;
+        line-height: 1.45;
+      }
+
+      /* 타이머 컴팩트 배지 */
+      #album-clean-timer-slot #album-timer-status-bar {
+        margin: 0 !important;
+        padding: 5px 10px !important;
+        border-radius: 999px !important;
+        font-size: 11.5px !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        gap: 8px !important;
+        width: auto !important;
+      }
+      #album-timer-status-bar .album-timer-mini-btn {
+        padding: 2px 8px;
+        border-radius: 999px;
+        font-size: 10.5px;
+        font-weight: 800;
+        border: 1px solid currentColor;
+        background: rgba(255, 255, 255, 0.12);
+        cursor: pointer;
+        white-space: nowrap;
+      }
+
+      /* 통합 필터 & 검색 컨트롤 패널 */
+      #albumSection .album-clean-controls-shell {
+        padding: 12px 14px;
+        border-radius: 18px;
+        background: rgba(15, 23, 42, 0.42);
+        border: 1px solid rgba(148, 163, 184, 0.22);
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      body:not(.theme-arcade) #albumSection .album-clean-controls-shell {
+        background: #f8fafc;
+        border-color: #e2e8f0;
+      }
+
+      #albumSection .album-clean-view-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      #albumSection .album-clean-view-tabs {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        padding: 3px;
+        border-radius: 14px;
+        background: rgba(2, 6, 23, 0.45);
+        border: 1px solid rgba(148, 163, 184, 0.22);
+      }
+      body:not(.theme-arcade) #albumSection .album-clean-view-tabs {
+        background: #e2e8f0;
+        border-color: #cbd5e1;
+      }
+      #albumSection .album-clean-view-tabs > button {
+        padding: 6px 14px !important;
+        border-radius: 11px !important;
+        font-size: 12.5px !important;
+        margin: 0 !important;
+        white-space: nowrap !important;
+      }
+
+      /* 등급 필터 한 줄 가로 스크롤 스트립 */
+      #albumSection .album-clean-tier-strip {
+        display: flex !important;
+        align-items: center !important;
+        flex-wrap: nowrap !important;
+        overflow-x: auto !important;
+        gap: 6px !important;
+        padding: 2px 0 4px !important;
+        margin: 0 !important;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+      }
+      #albumSection .album-clean-tier-strip::-webkit-scrollbar {
+        display: none;
+      }
+      #albumSection .album-clean-tier-strip > button {
+        flex-shrink: 0 !important;
+        padding: 5px 12px !important;
+        font-size: 12px !important;
+        border-radius: 999px !important;
+        margin: 0 !important;
+      }
+
+      /* 검색 · 정렬 · 확장팩 툴바 */
+      #albumSection #albumFlatControls {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        margin: 0 !important;
+      }
+      #albumSection .album-clean-search-bar {
+        display: flex !important;
+        align-items: center !important;
+        flex-wrap: wrap !important;
+        gap: 8px !important;
+        margin: 0 !important;
+      }
+      #albumSection .album-clean-search-bar input[type="text"],
+      #albumSection .album-clean-search-bar input[type="search"],
+      #albumSection .album-clean-search-bar input:not([type]) {
+        flex: 1 1 240px !important;
+        min-height: 38px !important;
+        padding-top: 7px !important;
+        padding-bottom: 7px !important;
+      }
+      #albumSection .album-clean-search-bar select {
+        min-height: 38px !important;
+        padding-top: 6px !important;
+        padding-bottom: 6px !important;
+      }
+      #albumSection .album-clean-search-bar button {
+        min-height: 38px !important;
+        padding: 6px 12px !important;
+        white-space: nowrap !important;
+      }
+
+      /* 태블릿(768px~1023px) 카드 앨범 최적화 */
+      @media (max-width: 1023px) {
+        #albumSection .album-clean-actions-wrap {
+          width: 100%;
+          align-items: flex-start;
+        }
+        #albumSection .album-clean-primary-actions {
+          justify-content: flex-start;
+          width: 100%;
+        }
+        #albumSection #albumGrid {
+          grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+          gap: 10px !important;
+        }
+      }
+
+      /* 모바일(767px 이하) 카드 앨범 깔끔 3단 컨트롤 + 2~3열 카드 그리드 */
+      @media (max-width: 767px) {
+        #albumSection .album-clean-header {
+          padding: 11px 12px;
+          border-radius: 16px;
+        }
+        #albumSection .album-clean-controls-shell {
+          padding: 10px;
+          border-radius: 15px;
+          gap: 8px;
+        }
+        #albumSection .album-clean-view-tabs {
+          width: 100%;
+          display: grid;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+        #albumSection .album-clean-view-tabs > button {
+          text-align: center;
+          justify-content: center;
+          padding: 7px 8px !important;
+          font-size: 12px !important;
+        }
+        #albumSection .album-clean-primary-actions {
+          gap: 5px;
+        }
+        #albumSection .album-clean-primary-actions > button,
+        #albumSection .album-clean-primary-actions > label,
+        #albumSection .album-tools-toggle-btn {
+          padding: 6px 9px !important;
+          font-size: 11px !important;
+        }
+        #albumSection .album-clean-search-bar {
+          display: grid !important;
+          grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+          gap: 6px !important;
+        }
+        #albumSection .album-clean-search-bar input {
+          grid-column: 1 / -1 !important;
+          width: 100% !important;
+        }
+        #albumSection .album-clean-search-bar select,
+        #albumSection .album-clean-search-bar button {
+          width: 100% !important;
+          min-width: 0 !important;
+          font-size: 12px !important;
+        }
+        #albumSection #albumGrid {
+          grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+          gap: 8px !important;
+        }
+      }
+
+      @media (max-width: 519px) {
+        #albumSection #albumGrid {
+          grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+          gap: 8px !important;
+        }
+      }
     `;
     (document.head || document.documentElement).appendChild(style);
   }
@@ -572,244 +906,243 @@
 
   function disablePcQhdScalingOnTablet() {
     document.documentElement.style.zoom = '1';
-    if (typeof window.applyUiScaleMode === 'function' && !window.applyUiScaleMode._tabletGuarded) {
-      const origApply = window.applyUiScaleMode;
-      window.applyUiScaleMode = function () {
-        if (document.documentElement.classList.contains('is-tablet-device')) {
-          document.documentElement.style.zoom = '1';
-          document.body.style.zoom = '1';
-          return;
-        }
-        return origApply.apply(this, arguments);
-      };
-      window.applyUiScaleMode._tabletGuarded = true;
+  let albumToolsDrawerOpen = false;
+  let isOrganizingAlbumUI = false;
+  const TIER_PILL_LABELS = new Set(['전체', 'UR', 'SAR', 'SR', 'AR', 'RR', 'R', 'U', 'C']);
+
+  function organizeAlbumSectionUI() {
+    if (isOrganizingAlbumUI) return;
+    const sec = document.getElementById('albumSection');
+    if (!sec) return;
+    if (sec.querySelector('#album-clean-header')) {
+      const bar = document.getElementById('album-timer-status-bar');
+      const slot = document.getElementById('album-clean-timer-slot');
+      if (bar && slot && bar.parentNode !== slot) slot.appendChild(bar);
+      return;
     }
-  }
 
-  function injectTopbarAndBackdrop() {
-    if (document.getElementById('tablet-topbar')) return;
+    isOrganizingAlbumUI = true;
+    try {
+      sec.classList.add('album-clean-layout');
+      const touchedParents = new Set();
 
-    const topbar = document.createElement('header');
-    topbar.id = 'tablet-topbar';
-    topbar.className = 'tablet-topbar';
-    topbar.innerHTML = `
-      <div class="flex items-center gap-2 min-w-0">
-        <button type="button" id="tablet-menu-toggle-btn"
-          class="px-3 py-1.5 rounded-xl bg-sky-500/20 border border-sky-400/40 text-sky-200 font-extrabold text-xs sm:text-sm cursor-pointer active:scale-95 whitespace-nowrap shrink-0">
-          ☰ 메뉴
-        </button>
-        <span class="tablet-topbar-title-full font-extrabold text-sm text-white truncate">📘 서진이의 만능 카드 노트</span>
-        <span class="tablet-topbar-title-short font-extrabold text-sm text-white truncate">📘 SEAN</span>
-      </div>
-      <div class="flex items-center gap-1.5 shrink-0">
-        <button type="button" onclick="if(typeof switchTab==='function'){ switchTab('pack'); }"
-          class="px-2.5 sm:px-3 py-1.5 rounded-xl bg-amber-500/25 border border-amber-400/50 text-amber-200 text-xs font-extrabold cursor-pointer active:scale-95 whitespace-nowrap">
-          🎁 <span id="tablet-top-packs">0팩</span>
-        </button>
-        <button type="button" id="tablet-top-vault-btn" onclick="if(typeof switchTab==='function'){ switchTab('vault'); }"
-          class="relative px-2.5 sm:px-3 py-1.5 rounded-xl bg-indigo-500/25 border border-indigo-300/50 text-indigo-100 text-xs font-extrabold cursor-pointer active:scale-95 whitespace-nowrap inline-flex items-center gap-1"
-          title="서진이 비밀 금고 바로 열기">
-          <span>🔐 금고</span>
-          <span id="tablet-top-vault-badge" class="hidden px-1.5 py-0.5 rounded-full bg-rose-500 text-white text-[10px] leading-none font-extrabold animate-pulse"></span>
-        </button>
-        <button type="button" onclick="if(window.CloudSync){ window.CloudSync.pull(false); }"
-          class="px-2.5 py-1.5 rounded-xl bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 text-xs font-extrabold cursor-pointer active:scale-95"
-          title="클라우드 최신 데이터 불러오기">
-          ☁️
-        </button>
-      </div>
-    `;
+      const isInsideExcluded = (el) => Boolean(
+        el.closest('#albumGrid, #albumPagination, #album-timer-status-bar, #album-time-over-wall')
+      );
 
-    const backdrop = document.createElement('div');
-    backdrop.id = 'tablet-sidebar-backdrop';
-    backdrop.className = 'tablet-sidebar-backdrop';
-    backdrop.addEventListener('click', (e) => {
-      if (e.target === backdrop) closeTabletDrawer();
-    });
+      // 1) 제목 · 보유 요약 · 기술적 풀 정보 탐색
+      let titleEl = null;
+      let summaryEl = null;
+      let poolInfoEl = null;
 
-    const shell = document.querySelector('.app-shell');
-    if (shell) shell.appendChild(backdrop);
-    else document.body.prepend(backdrop);
-    document.body.prepend(topbar);
-
-    const toggleBtn = document.getElementById('tablet-menu-toggle-btn');
-    if (toggleBtn) {
-      toggleBtn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        toggleTabletDrawer();
+      sec.querySelectorAll('h1, h2, h3, p, div').forEach((el) => {
+        if (isInsideExcluded(el)) return;
+        const txt = (el.textContent || '').trim();
+        if (!titleEl && /^H[1-3]$/.test(el.tagName) && txt.includes('카드 앨범')) {
+          titleEl = el;
+        } else if (!summaryEl && !el.querySelector('button, input, select') && txt.startsWith('보유 카드:')) {
+          summaryEl = el;
+        } else if (!poolInfoEl && !el.querySelector('button, input, select') && txt.startsWith('등록된 풀:')) {
+          poolInfoEl = el;
+        }
       });
-    }
 
-    injectMobileBottomNav();
-  }
+      // 2) 상단 액션 버튼 · 관리/도구 버튼 · 보기 탭 · 등급 필터 분류
+      const primaryItems = [];
+      const drawerItems = [];
+      const viewTabItems = [];
+      let tierContainer = null;
+      let hasAdminActiveFlag = false;
 
-  function injectMobileBottomNav() {
-    if (document.getElementById('mobile-bottom-nav')) return;
-    const nav = document.createElement('nav');
-    nav.id = 'mobile-bottom-nav';
-    nav.className = 'mobile-bottom-nav';
-    nav.setAttribute('aria-label', '모바일 빠른 메뉴');
+      const candidates = Array.from(sec.querySelectorAll('button, label'));
+      candidates.forEach((el) => {
+        if (isInsideExcluded(el)) return;
+        if (el.tagName === 'BUTTON' && el.closest('label')) return;
+        const txt = (el.textContent || '').replace(/\s+/g, ' ').trim();
+        if (!txt) return;
 
-    const items = [
-      { tab: 'dailyHub', icon: '🌟', label: '미션' },
-      { tab: 'dailyExamBoard', icon: '📝', label: '시험', hasDot: true },
-      { tab: 'stickerBoard', icon: '🐣', label: '스티커' },
-      { tab: 'album', icon: '🃏', label: '앨범' },
-      { tab: 'dashboard', icon: '📈', label: '현황' },
-    ];
+        if (txt.includes('관리자:') || txt.includes('전체 카드 보기') || txt.includes('pokemon_cards.js') || txt.includes('확률표')) {
+          drawerItems.push(el);
+          if (el.parentElement) touchedParents.add(el.parentElement);
+          if (txt.includes('관리자') && (txt.includes('해제') || txt.includes('ON') || txt.includes('보유만') || txt.includes('끄기'))) {
+            hasAdminActiveFlag = true;
+          }
+          return;
+        }
 
-    nav.innerHTML = items.map((it) => `
-      <button type="button" data-mob-tab="${it.tab}"
-        onclick="if(typeof switchTab==='function'){ switchTab('${it.tab}'); }"
-        class="mob-nav-item relative flex flex-col items-center justify-center flex-1 py-1.5 rounded-xl transition cursor-pointer active:scale-95">
-        <span class="text-lg leading-none">${it.icon}</span>
-        <span class="text-[11px] font-extrabold mt-1 leading-none">${it.label}</span>
-        ${it.hasDot ? '<span id="mob-exam-ticket-dot" class="hidden absolute top-1 right-3 w-2.5 h-2.5 rounded-full bg-emerald-400 ring-2 ring-slate-900"></span>' : ''}
-      </button>
-    `).join('');
+        if (txt.includes('시세 표시') || (txt.includes('중복') && txt.includes('연성')) || txt.includes('도감 업적')) {
+          primaryItems.push(el);
+          if (el.parentElement) touchedParents.add(el.parentElement);
+          return;
+        }
 
-    document.body.appendChild(nav);
-  }
+        if (txt === '전체 보유 카드' || txt.includes('확장팩별 묶음')) {
+          viewTabItems.push(el);
+          if (el.parentElement) touchedParents.add(el.parentElement);
+          return;
+        }
 
-  function closeTabletDrawer() {
-    document.body.classList.remove('tablet-drawer-open');
-  }
+        if (!tierContainer && TIER_PILL_LABELS.has(txt) && el.parentElement) {
+          const sibButtons = Array.from(el.parentElement.children).filter((ch) => ch.tagName === 'BUTTON');
+          const matchCnt = sibButtons.filter((b) => TIER_PILL_LABELS.has((b.textContent || '').trim())).length;
+          if (matchCnt >= 5) {
+            tierContainer = el.parentElement;
+          }
+        }
+      });
 
-  function toggleTabletDrawer() {
-    document.body.classList.toggle('tablet-drawer-open');
-  }
+      // 3) 깔끔한 상단 헤더 + 접이식 [관리·도구] 서랍 구성
+      const header = document.createElement('div');
+      header.id = 'album-clean-header';
+      header.className = 'album-clean-header';
 
-  function updateMobileFocusMode() {
-    const inQuiz = typeof quizSession !== 'undefined' && Boolean(quizSession) && !quizSession.completed;
-    const inGugudan = typeof gugudanSession !== 'undefined' && Boolean(gugudanSession);
-    const inSpell = typeof spellBuilderSession !== 'undefined' && Boolean(spellBuilderSession) && !spellBuilderSession.completed;
-    const inFlagStudy = typeof flagStudySession !== 'undefined' && Boolean(flagStudySession);
-    const inPack = typeof state === 'object' && Boolean(state && state.activePack);
-    document.body.classList.toggle('mobile-focus-mode', inQuiz || inGugudan || inSpell || inFlagStudy || inPack);
-  }
+      const headerTop = document.createElement('div');
+      headerTop.className = 'album-clean-header-top';
 
-  function syncTabletTopbarStats() {
-    const packEl = document.getElementById('tablet-top-packs');
-    if (packEl && typeof state === 'object' && state) {
-      packEl.textContent = `${state.packs || 0}팩`;
-    }
+      const titleWrap = document.createElement('div');
+      titleWrap.className = 'album-clean-title-wrap';
+      if (titleEl) {
+        if (titleEl.parentElement) touchedParents.add(titleEl.parentElement);
+        titleWrap.appendChild(titleEl);
+      }
+      if (summaryEl) {
+        if (summaryEl.parentElement) touchedParents.add(summaryEl.parentElement);
+        titleWrap.appendChild(summaryEl);
+      }
 
-    const vaultBtn = document.getElementById('tablet-top-vault-btn');
-    const vaultBadge = document.getElementById('tablet-top-vault-badge');
-    const unreadNotes = Array.isArray(state?.seojinVault?.notes) ? state.seojinVault.notes.length : 0;
-    const isVaultTab = typeof currentTab !== 'undefined' && currentTab === 'vault';
+      const actionsWrap = document.createElement('div');
+      actionsWrap.className = 'album-clean-actions-wrap';
 
-    if (vaultBadge) {
-      if (unreadNotes > 0) {
-        vaultBadge.textContent = `💌${unreadNotes}`;
-        vaultBadge.classList.remove('hidden');
+      const timerSlot = document.createElement('div');
+      timerSlot.id = 'album-clean-timer-slot';
+      const existingTimerBar = document.getElementById('album-timer-status-bar');
+      if (existingTimerBar) timerSlot.appendChild(existingTimerBar);
+
+      const primaryRow = document.createElement('div');
+      primaryRow.className = 'album-clean-primary-actions';
+      primaryItems.forEach((el) => primaryRow.appendChild(el));
+
+      let drawerEl = null;
+      if (drawerItems.length > 0 || poolInfoEl) {
+        const toggleBtn = document.createElement('button');
+        toggleBtn.type = 'button';
+        toggleBtn.id = 'album-tools-toggle-btn';
+        toggleBtn.className = `album-tools-toggle-btn${albumToolsDrawerOpen ? ' is-open' : ''}${hasAdminActiveFlag ? ' has-active-flag' : ''}`;
+        toggleBtn.innerHTML = `${hasAdminActiveFlag ? '🔧 관리·도구 (ON)' : '⚙️ 관리·도구'} <span>${albumToolsDrawerOpen ? '▴' : '▾'}</span>`;
+
+        drawerEl = document.createElement('div');
+        drawerEl.id = 'album-clean-tools-drawer';
+        drawerEl.className = `album-clean-tools-drawer${albumToolsDrawerOpen ? '' : ' hidden'}`;
+
+        if (poolInfoEl) {
+          if (poolInfoEl.parentElement) touchedParents.add(poolInfoEl.parentElement);
+          poolInfoEl.classList.add('album-clean-pool-info');
+          drawerEl.appendChild(poolInfoEl);
+        }
+
+        if (drawerItems.length > 0) {
+          const toolsRow = document.createElement('div');
+          toolsRow.className = 'album-clean-tools-row';
+          drawerItems.forEach((el) => toolsRow.appendChild(el));
+          drawerEl.appendChild(toolsRow);
+        }
+
+        toggleBtn.addEventListener('click', () => {
+          albumToolsDrawerOpen = !albumToolsDrawerOpen;
+          drawerEl.classList.toggle('hidden', !albumToolsDrawerOpen);
+          toggleBtn.classList.toggle('is-open', albumToolsDrawerOpen);
+          toggleBtn.innerHTML = `${hasAdminActiveFlag ? '🔧 관리·도구 (ON)' : '⚙️ 관리·도구'} <span>${albumToolsDrawerOpen ? '▴' : '▾'}</span>`;
+        });
+
+        primaryRow.appendChild(toggleBtn);
+      }
+
+      actionsWrap.appendChild(timerSlot);
+      actionsWrap.appendChild(primaryRow);
+      headerTop.appendChild(titleWrap);
+      headerTop.appendChild(actionsWrap);
+      header.appendChild(headerTop);
+      if (drawerEl) header.appendChild(drawerEl);
+
+      // 4) 보기 모드 + 등급 필터 + 검색/정렬 통합 컨트롤 패널
+      const controlsShell = document.createElement('div');
+      controlsShell.id = 'album-clean-controls-shell';
+      controlsShell.className = 'album-clean-controls-shell';
+
+      if (viewTabItems.length > 0) {
+        const viewBar = document.createElement('div');
+        viewBar.className = 'album-clean-view-bar';
+        const viewTabs = document.createElement('div');
+        viewTabs.className = 'album-clean-view-tabs';
+        viewTabItems.forEach((el) => viewTabs.appendChild(el));
+        viewBar.appendChild(viewTabs);
+        controlsShell.appendChild(viewBar);
+      }
+
+      if (tierContainer) {
+        tierContainer.classList.add('album-clean-tier-strip');
+      }
+
+      const flatCtrl = document.getElementById('albumFlatControls');
+      if (flatCtrl) {
+        // 등급 필터가 albumFlatControls 밖에 있었다면 컨트롤 패널 안으로 함께 배치
+        if (tierContainer && !flatCtrl.contains(tierContainer)) {
+          if (tierContainer.parentElement) touchedParents.add(tierContainer.parentElement);
+          controlsShell.appendChild(tierContainer);
+        }
+        const searchInput = flatCtrl.querySelector('input[type="text"], input[type="search"], input:not([type])');
+        if (searchInput && searchInput.parentElement && searchInput.parentElement !== flatCtrl) {
+          searchInput.parentElement.classList.add('album-clean-search-bar');
+        } else if (searchInput && searchInput.parentElement === flatCtrl) {
+          flatCtrl.classList.add('album-clean-search-bar');
+        }
+        controlsShell.appendChild(flatCtrl);
       } else {
-        vaultBadge.classList.add('hidden');
+        if (tierContainer) {
+          if (tierContainer.parentElement) touchedParents.add(tierContainer.parentElement);
+          controlsShell.appendChild(tierContainer);
+        }
+        const searchInput = sec.querySelector('input[type="text"], input[type="search"], input:not([type])');
+        if (searchInput && !isInsideExcluded(searchInput) && searchInput.parentElement) {
+          const searchRow = searchInput.parentElement;
+          searchRow.classList.add('album-clean-search-bar');
+          if (searchRow.parentElement) touchedParents.add(searchRow.parentElement);
+          controlsShell.appendChild(searchRow);
+        }
       }
-    }
-    if (vaultBtn) {
-      vaultBtn.classList.toggle('vault-has-note', unreadNotes > 0);
-      vaultBtn.classList.toggle('vault-is-active', isVaultTab);
-    }
 
-    const activeTab = typeof currentTab !== 'undefined' ? currentTab : '';
-    document.querySelectorAll('#mobile-bottom-nav .mob-nav-item').forEach((btn) => {
-      btn.classList.toggle('is-active', btn.dataset.mobTab === activeTab);
-    });
-    const ticketDot = document.getElementById('mob-exam-ticket-dot');
-    if (ticketDot) {
-      const hasTickets = (state?.dailyExam?.tickets || 0) > 0;
-      ticketDot.classList.toggle('hidden', !hasTickets);
+      sec.insertBefore(controlsShell, sec.firstChild);
+      sec.insertBefore(header, sec.firstChild);
+
+      // 5) 이동 후 텅 빈 기존 래퍼 숨김 처리 (불필요한 빈 여백 제거)
+      touchedParents.forEach((p) => {
+        if (!p || p === sec || p.id === 'albumFlatControls' || p.closest('#album-clean-header, #album-clean-controls-shell')) return;
+        if (p.children.length === 0 && !(p.textContent || '').trim()) {
+          p.style.display = 'none';
+        }
+      });
+    } finally {
+      isOrganizingAlbumUI = false;
     }
   }
 
-  function decorateGugudanForTablet() {
-    updateMobileFocusMode();
-    syncTabletTopbarStats();
-    const isGugudanActive = Boolean(document.getElementById('gugudan-answer-display'));
-    document.body.classList.toggle('tablet-gugudan-active', isGugudanActive);
-    if (!isGugudanActive) return;
-
+  function observeAlbumRerenders() {
     const stage = document.getElementById('main-stage');
-    if (!stage) return;
-
-    stage.querySelectorAll('button[onclick]').forEach((btn) => {
-      const code = btn.getAttribute('onclick') || '';
-      if (
-        code.startsWith('pressGugudanDigit(') ||
-        code.startsWith('backspaceGugudanDigit(') ||
-        code.startsWith('submitGugudanAnswer(')
-      ) {
-        btn.classList.add('gugudan-tablet-numpad-btn');
-        if (!code.startsWith('pressGugudanDigit(')) btn.classList.add('is-action');
+    if (!stage || stage._albumCleanObserver) return;
+    let rafId = null;
+    const observer = new MutationObserver(() => {
+      if (isOrganizingAlbumUI) return;
+      const sec = document.getElementById('albumSection');
+      if (sec && !sec.querySelector('#album-clean-header')) {
+        if (rafId) cancelAnimationFrame(rafId);
+        rafId = requestAnimationFrame(() => {
+          rafId = null;
+          organizeAlbumSectionUI();
+        });
       }
     });
-  }
-
-  function bindInstantGugudanNumpadTouch() {
-    const stage = document.getElementById('main-stage');
-    if (!stage || stage._tabletNumpadBound) return;
-    stage._tabletNumpadBound = true;
-
-    stage.addEventListener(
-      'touchstart',
-      (e) => {
-        if (!document.documentElement.classList.contains('is-tablet-device')) return;
-        const btn = e.target && e.target.closest ? e.target.closest('button[onclick]') : null;
-        if (!btn) return;
-        const code = btn.getAttribute('onclick') || '';
-
-        const digitMatch = code.match(/^pressGugudanDigit\((\d)\)$/);
-        if (digitMatch && typeof window.pressGugudanDigit === 'function') {
-          e.preventDefault();
-          btn.classList.add('is-pressed');
-          setTimeout(() => btn.classList.remove('is-pressed'), 90);
-          window.pressGugudanDigit(Number(digitMatch[1]));
-          return;
-        }
-        if (code === 'backspaceGugudanDigit()' && typeof window.backspaceGugudanDigit === 'function') {
-          e.preventDefault();
-          btn.classList.add('is-pressed');
-          setTimeout(() => btn.classList.remove('is-pressed'), 90);
-          window.backspaceGugudanDigit();
-          return;
-        }
-        if (code === 'submitGugudanAnswer()' && typeof window.submitGugudanAnswer === 'function') {
-          e.preventDefault();
-          btn.classList.add('is-pressed');
-          setTimeout(() => btn.classList.remove('is-pressed'), 90);
-          window.submitGugudanAnswer();
-        }
-      },
-      { passive: false }
-    );
-  }
-
-  function bindKeyboardAutoScroll() {
-    document.addEventListener(
-      'focusin',
-      (e) => {
-        if (!document.documentElement.classList.contains('is-tablet-device')) return;
-        const el = e.target;
-        if (!el || !/^(INPUT|TEXTAREA|SELECT)$/i.test(el.tagName)) return;
-        setTimeout(() => {
-          try { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch {}
-        }, 280);
-      },
-      true
-    );
-  }
-
-  function bindPackRipTouchGuard() {
-    document.addEventListener(
-      'touchmove',
-      (e) => {
-        if (e.target && e.target.closest && e.target.closest('#pack-rip-strip, .pack-rip-wrapper')) {
-          e.preventDefault();
-        }
-      },
-      { passive: false }
-    );
+    observer.observe(stage, { childList: true, subtree: true });
+    stage._albumCleanObserver = observer;
   }
 
   function hookAppLifecycle() {
@@ -837,6 +1170,7 @@
       window.renderStage = function () {
         const res = origRender.apply(this, arguments);
         decorateGugudanForTablet();
+        organizeAlbumSectionUI();
         return res;
       };
       window.renderStage._tabletHooked = true;
@@ -884,8 +1218,10 @@
     applyDeviceClass();
     injectTopbarAndBackdrop();
     hookAppLifecycle();
+    observeAlbumRerenders();
     syncTabletTopbarStats();
     decorateGugudanForTablet();
+    organizeAlbumSectionUI();
     bindInstantGugudanNumpadTouch();
     bindKeyboardAutoScroll();
     bindPackRipTouchGuard();
