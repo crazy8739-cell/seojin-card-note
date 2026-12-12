@@ -1,5 +1,6 @@
 // 19. 태블릿(아이패드 프로 · 샤오신패드) & 모바일 전용 독립 최적화 플러그인
 // - 아이패드 프로(iPadOS Safari)와 샤오신패드(Android Chrome/태블릿) 양쪽 모두 좌측 메뉴판 상시 고정
+// - 태블릿 메뉴 버튼/배지 강제 한 줄 정렬(줄바꿈 방지)
 // - 안드로이드 당겨서 새로고침(pull-to-refresh) · 가로 스와이프 뒤로가기 실수 방지
 // - 구구단 숫자패드 0ms 즉시 터치 반응, 가상 키보드 자동 스크롤, 슬립 복귀 자동 클라우드 동기화
 (function initTabletOptimize() {
@@ -145,7 +146,7 @@
 
       /* ======================================================================
          태블릿 전용 (680px 이상: 아이패드 프로 · 샤오신패드 가로/세로 모두 포함)
-         - 좌측 메뉴판(.app-sidebar) 항상 고정 표시!
+         - 좌측 메뉴판(.app-sidebar) 항상 고정 표시 + 메뉴 항목 1줄 강제 정렬
          ====================================================================== */
       @media (min-width: 680px) {
         html.is-tablet-device #tablet-menu-toggle-btn,
@@ -168,9 +169,9 @@
           left: auto !important;
           bottom: auto !important;
           z-index: 30 !important;
-          width: clamp(296px, 27vw, 326px) !important;
-          min-width: 296px !important;
-          max-width: 326px !important;
+          width: clamp(304px, 28vw, 336px) !important;
+          min-width: 304px !important;
+          max-width: 336px !important;
           height: calc(100dvh - 44px - env(safe-area-inset-top, 0px)) !important;
           min-height: 0 !important;
           overflow-y: auto !important;
@@ -183,28 +184,46 @@
         }
         html.is-tablet-device .app-sidebar .sidebar-title {
           font-size: 14px !important;
+          white-space: nowrap !important;
         }
         html.is-tablet-device .app-sidebar .sidebar-sub {
           font-size: 11px !important;
+          white-space: nowrap !important;
         }
         html.is-tablet-device #sidebar-nav .nav-btn {
-          padding: 6px 10px !important;
-          font-size: 12.5px !important;
-          line-height: 1.25 !important;
-          gap: 6px !important;
+          display: flex !important;
+          align-items: center !important;
+          justify-content: space-between !important;
+          flex-wrap: nowrap !important;
+          padding: 6px 8px !important;
+          font-size: 12px !important;
+          line-height: 1.2 !important;
+          gap: 4px !important;
+          white-space: nowrap !important;
+          min-width: 0 !important;
         }
         html.is-tablet-device #sidebar-nav .nav-btn > span:first-child {
           display: inline-flex !important;
           align-items: center !important;
-          gap: 6px !important;
+          gap: 5px !important;
           white-space: nowrap !important;
+          flex-wrap: nowrap !important;
           min-width: 0 !important;
+          flex: 1 1 auto !important;
+          overflow: hidden !important;
+          text-overflow: ellipsis !important;
+        }
+        html.is-tablet-device #sidebar-nav .nav-btn > span:first-child > span {
+          white-space: nowrap !important;
+          overflow: hidden !important;
+          text-overflow: ellipsis !important;
         }
         html.is-tablet-device #sidebar-nav .nav-badge {
           white-space: nowrap !important;
           flex-shrink: 0 !important;
-          font-size: 10.5px !important;
-          padding: 2px 6px !important;
+          font-size: 10px !important;
+          padding: 2px 5px !important;
+          line-height: 1.1 !important;
         }
         html.is-tablet-device main {
           flex: 1 1 auto !important;
