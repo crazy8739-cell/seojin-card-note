@@ -7,6 +7,10 @@
     let gugudanSession = null;
     let gugudanTimerId = null;
 
+    function guguRandInt(min, max) {
+      return Math.floor(Math.random() * (max - min + 1)) + min;
+    }
+
     function getGugudanTimeLimitMs() {
       const custom = Number(state.gugudanTimeLimitMs);
       return Number.isFinite(custom) && custom >= 2000 && custom <= 15000 ? custom : GUGUDAN_TIME_LIMIT_MS;
@@ -126,8 +130,8 @@
           for (let w = 0; w < weight; w++) weightedPool.push([a, b]);
         }
       }
-      if (weightedPool.length === 0) return [randInt(2, 9), randInt(2, 9)];
-      return weightedPool[randInt(0, weightedPool.length - 1)];
+      if (weightedPool.length === 0) return [guguRandInt(2, 9), guguRandInt(2, 9)];
+      return weightedPool[guguRandInt(0, weightedPool.length - 1)];
     }
 
     function startGugudanSession() {

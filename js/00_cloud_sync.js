@@ -70,8 +70,11 @@
       const drlSig = drl ? `${drl.date || ''}_${drl.completed || 0}_${drl.extraToday || 0}_${drl.updatedAt || 0}` : '';
       const evo = stateObj?.cardEvo;
       const evoSig = evo ? `${evo.tickets || 0}_${evo.progress || 0}_${evo.totalEvolved || 0}_${evo.updatedAt || 0}` : '';
+      const streakClaimedCnt = stateObj?.dailyStreakClaimed && typeof stateObj.dailyStreakClaimed === 'object'
+        ? Object.keys(stateObj.dailyStreakClaimed).length
+        : 0;
       const updated = stateObj?._updatedAt || 0;
-      return `${sCount}:${pCount}:${wCount}:${aKeys}:${stamps}:${tickets}:${sLogs}:${giftId}:${actSig}:${limSig}:${vltSig}:${drlSig}:${evoSig}:${updated}`;
+      return `${sCount}:${pCount}:${wCount}:${aKeys}:${stamps}:${tickets}:${sLogs}:${giftId}:${actSig}:${limSig}:${vltSig}:${drlSig}:${evoSig}:${streakClaimedCnt}:${updated}`;
     } catch {
       return String(Date.now());
     }
@@ -267,13 +270,11 @@
     const l = localV && typeof localV === 'object' ? localV : {};
     const r = remoteV && typeof remoteV === 'object' ? remoteV : {};
 
-    // 1) 읽고 없앤 쪽지 ID는 양쪽 합집합 (한 기기에서 없애면 다른 기기에서도 깔끔하게 사라짐)
     const readSet = new Set([
       ...(Array.isArray(l.readNoteIds) ? l.readNoteIds : []),
       ...(Array.isArray(r.readNoteIds) ? r.readNoteIds : []),
     ]);
 
-    // 2) 안 읽은 쪽지 통합 후 이미 읽은 ID 제외
     const noteMap = new Map();
     [...(Array.isArray(r.notes) ? r.notes : []), ...(Array.isArray(l.notes) ? l.notes : [])].forEach((n) => {
       if (!n || !n.id || readSet.has(n.id)) return;
@@ -283,12 +284,10 @@
       .sort((a, b) => (b.at || 0) - (a.at || 0))
       .slice(0, 50);
 
-    // 3) PIN 비밀번호 (최근 수정 시각 우선)
     const lPinAt = l.pinUpdatedAt || 0;
     const rPinAt = r.pinUpdatedAt || 0;
     const pin = lPinAt > rPinAt ? (l.pin || '') : (r.pin || l.pin || '');
 
-    // 4) 최애 카드 보관 목록 (최근 수정 시각 우선)
     const lFavAt = l.favUpdatedAt || 0;
     const rFavAt = r.favUpdatedAt || 0;
     const favoriteCardIds = lFavAt > rFavAt
@@ -379,6 +378,12 @@
     const mergedEvo = mergeCardEvoSmart(l.cardEvo, r.cardEvo);
     if (mergedEvo) nextState.cardEvo = mergedEvo;
 
+    // 데일리 연속 달성 보상 수령 기록 양쪽 합집합 병합 (중복 지급 방지)
+    nextState.dailyStreakClaimed = {
+      ...(r.dailyStreakClaimed && typeof r.dailyStreakClaimed === 'object' ? r.dailyStreakClaimed : {}),
+      ...(l.dailyStreakClaimed && typeof l.dailyStreakClaimed === 'object' ? l.dailyStreakClaimed : {}),
+    };
+
     nextState._updatedAt = Math.max(localUpdated, remoteUpdated);
     return nextState;
   }
@@ -423,7 +428,6 @@
           localStorage.setItem(STATE_STORAGE_KEY, JSON.stringify(state));
         }
         const mergedHashAfter = computeDataHash(state, mergedAlbum);
-        // 로컬에만 있던 새로운 학습 기록·스티커·로그가 합쳐졌다면 서버에도 자동 반영
         if (mergedHashAfter !== remoteHashBefore) {
           shouldPushBackMerged = true;
         }
@@ -437,7 +441,6 @@
         showToast('☁️ 최신 학습 기록과 카드 앨범을 스마트 병합해 불러왔어요!', 'green');
       }
 
-      // 동기화 완료 이벤트 전파 (부모님 스티커/응시권 도착 알림 팝업 트리거)
       try {
         window.dispatchEvent(new CustomEvent('seojin:cloud-synced', { detail: { silent } }));
       } catch {}

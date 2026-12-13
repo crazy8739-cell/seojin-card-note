@@ -1,7 +1,7 @@
 // 8. 학습 진도 · 오답노트 · 팩 지급
 // [자동 분리] 이 파일은 순서가 중요합니다: HTML의 <script src> 순서를 바꾸지 마세요.
     /*************************************************************************
-     * 8. 학습 진도 / 오답노트 / 5문제당 1팩 지급 로직
+     * 8. 학습 진도 / 오답노트 / 25문제당 1팩 지급 로직
      *************************************************************************/
     function dailyNoteFields(q) {
       if (!q.dailyKey) return {};
@@ -145,5 +145,18 @@
         earned += 1;
       }
       saveState();
+      return earned;
+    }
+
+    function addSolvedAndMaybeReward(solvedCount, notifyPack = true) {
+      const earned = grantPacksForCompletedQuestions(solvedCount);
+      if (earned > 0 && notifyPack) {
+        if (typeof playSfx === 'function') {
+          try { playSfx('achieve'); } catch {}
+        }
+        if (typeof showToast === 'function') {
+          showToast(`🎁 누적 ${QUESTIONS_PER_PACK}문제 달성! 포켓몬 카드팩 +${earned}팩 획득!`, 'amber');
+        }
+      }
       return earned;
     }

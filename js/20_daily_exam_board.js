@@ -105,6 +105,22 @@
     return true;
   }
 
+  // 외부 모듈(예: 데일리 연속 달성 보상)에서 칭찬스티커를 여러 개 지급할 때 사용하는 공용 헬퍼
+  window.grantPraiseStickers = function (count, comment, source = '칭찬 보너스') {
+    const n = Math.max(0, Math.floor(Number(count) || 0));
+    let added = 0;
+    for (let i = 0; i < n; i++) {
+      const suffix = n > 1 ? ` (${i + 1}/${n})` : '';
+      if (addStickerEntry(`${comment || '칭찬 스티커!'}${suffix}`, source)) {
+        added += 1;
+      } else {
+        break;
+      }
+    }
+    if (added > 0 && typeof saveState === 'function') saveState();
+    return added;
+  };
+
   function removeLastStickerEntry() {
     const ex = ensureExamBoardState();
     if (ex.stamps <= 0) return false;

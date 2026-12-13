@@ -158,7 +158,7 @@
     }
     if (typeof gugudanSession !== 'undefined' && gugudanSession) {
       trackedGugudanRef = gugudanSession;
-      trackedGugudanSolved = Number(gugudanSession.sessionTotal) || 0;
+      trackedGugudanSolved = Number(gugudanSession.sessionSolved ?? gugudanSession.sessionTotal) || 0;
       trackedGugudanCorrect = Number(gugudanSession.sessionCorrect) || 0;
     }
   }
@@ -168,8 +168,12 @@
     const s = spellBuilderSession;
     if (s.completed && s !== lastLoggedSpellRef) {
       lastLoggedSpellRef = s;
-      const total = Array.isArray(s.words) ? s.words.length : (Number(s.total) || 10);
-      const correct = typeof s.correctCount === 'number' ? s.correctCount : total;
+      const total = Array.isArray(s.questions)
+        ? s.questions.length
+        : (Array.isArray(s.words) ? s.words.length : (Number(s.total) || 5));
+      const correct = typeof s.totalCorrectCount === 'number'
+        ? s.totalCorrectCount
+        : (typeof s.correctCount === 'number' ? s.correctCount : total);
       const score = Math.min(100, Math.round((correct / Math.max(1, total)) * 100));
       recordActivityEvent({
         icon: '🧩',

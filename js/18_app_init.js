@@ -217,8 +217,8 @@
     window.addEventListener('keydown', (e) => {
       if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
 
-      if (gugudanSession) {
-        if (!gugudanSession.isAnswered) {
+      if (typeof gugudanSession !== 'undefined' && gugudanSession) {
+        if (gugudanSession.state === 'PLAYING') {
           if (/^[0-9]$/.test(e.key)) {
             e.preventDefault();
             pressGugudanDigit(Number(e.key));
@@ -236,13 +236,15 @@
         return;
       }
 
-      if (quizSession && !quizSession.completed) {
-        if (!quizSession.isAnswered && ['1', '2', '3', '4'].includes(e.key)) {
+      if (typeof quizSession !== 'undefined' && quizSession && !quizSession.completed) {
+        const curQ = quizSession.questions?.[quizSession.index];
+        const isDirect = curQ && (curQ.inputType === 'spelling' || curQ.inputType === 'hanja_text');
+        if (!quizSession.isAnswered && !isDirect && ['1', '2', '3', '4'].includes(e.key)) {
           e.preventDefault();
-          selectQuizChoice(Number(e.key) - 1);
+          if (typeof submitQuizChoice === 'function') submitQuizChoice(Number(e.key) - 1);
         } else if (quizSession.isAnswered && (e.key === 'Enter' || e.key === ' ')) {
           e.preventDefault();
-          nextQuizQuestion();
+          if (typeof nextQuizStep === 'function') nextQuizStep();
         }
       } else if (currentTab === 'pack' && state.activePack && (e.key === ' ' || e.key === 'Enter')) {
         if (state.activePack.flipped.some(f => !f)) {
@@ -332,7 +334,233 @@
     // ---------- 아케이드 UI 테마 전환 & 3D 홀로그램 카드 틸트 ----------
     const UI_THEME_KEY = 'seojin_ui_theme_v1';
 
+    // ---------- 다크모드(아케이드 테마) 전역 가독성·고대비 일괄 보정 ----------
+    function injectArcadeDarkContrastFix() {
+      if (document.getElementById('arcade-dark-contrast-fix-css')) return;
+      const style = document.createElement('style');
+      style.id = 'arcade-dark-contrast-fix-css';
+      style.textContent = `
+        /* 1. Tailwind 투명도 접미사(/60, /70, /75, /80, /90 등)가 붙은 밝은 배경 일괄 다크 보정 */
+        body.theme-arcade .bg-white\\/70,
+        body.theme-arcade .bg-white\\/75,
+        body.theme-arcade .bg-white\\/80,
+        body.theme-arcade .bg-white\\/85,
+        body.theme-arcade .bg-white\\/90,
+        body.theme-arcade .bg-white\\/95 {
+          background-color: rgba(15, 23, 42, 0.84) !important;
+          border-color: rgba(148, 163, 184, 0.32) !important;
+        }
+        body.theme-arcade .bg-slate-200\\/70,
+        body.theme-arcade .bg-slate-200\\/80 {
+          background-color: rgba(51, 65, 85, 0.72) !important;
+        }
+        body.theme-arcade .bg-amber-50\\/60,
+        body.theme-arcade .bg-amber-50\\/70,
+        body.theme-arcade .bg-amber-50\\/80,
+        body.theme-arcade .bg-amber-50\\/90,
+        body.theme-arcade .bg-amber-100\\/70 {
+          background-color: rgba(120, 53, 15, 0.34) !important;
+          border-color: rgba(251, 191, 36, 0.38) !important;
+        }
+        body.theme-arcade .bg-orange-50\\/70,
+        body.theme-arcade .bg-orange-50\\/80 {
+          background-color: rgba(124, 45, 18, 0.36) !important;
+          border-color: rgba(251, 146, 60, 0.38) !important;
+        }
+        body.theme-arcade .bg-emerald-50\\/35,
+        body.theme-arcade .bg-emerald-50\\/40,
+        body.theme-arcade .bg-emerald-50\\/60,
+        body.theme-arcade .bg-emerald-50\\/80,
+        body.theme-arcade .bg-emerald-100\\/90 {
+          background-color: rgba(6, 78, 59, 0.42) !important;
+          border-color: rgba(52, 211, 153, 0.42) !important;
+        }
+        body.theme-arcade .bg-teal-50\\/70 {
+          background-color: rgba(19, 78, 74, 0.42) !important;
+          border-color: rgba(45, 212, 191, 0.38) !important;
+        }
+        body.theme-arcade .bg-skyNote-50\\/50,
+        body.theme-arcade .bg-skyNote-50\\/60,
+        body.theme-arcade .bg-skyNote-50\\/70,
+        body.theme-arcade .bg-skyNote-50\\/80,
+        body.theme-arcade .bg-skyNote-50\\/90 {
+          background-color: rgba(12, 74, 110, 0.42) !important;
+          border-color: rgba(56, 189, 248, 0.36) !important;
+        }
+        body.theme-arcade .bg-indigo-50\\/40,
+        body.theme-arcade .bg-indigo-50\\/60,
+        body.theme-arcade .bg-indigo-50\\/70 {
+          background-color: rgba(49, 46, 129, 0.42) !important;
+          border-color: rgba(129, 140, 248, 0.38) !important;
+        }
+        body.theme-arcade .bg-rose-50\\/40,
+        body.theme-arcade .bg-rose-50\\/70,
+        body.theme-arcade .bg-rose-100\\/70 {
+          background-color: rgba(136, 19, 55, 0.35) !important;
+          border-color: rgba(251, 113, 133, 0.4) !important;
+        }
+        body.theme-arcade .bg-pink-50\\/40,
+        body.theme-arcade .bg-pink-50\\/50 {
+          background-color: rgba(131, 24, 67, 0.34) !important;
+          border-color: rgba(244, 114, 182, 0.36) !important;
+        }
+
+        /* 2. 투명도 접미사가 붙거나 어두운 톤 텍스트 가독성 보정 */
+        body.theme-arcade .text-amber-800\\/80,
+        body.theme-arcade .text-amber-900,
+        body.theme-arcade .text-amber-800,
+        body.theme-arcade .text-amber-700 {
+          color: #fde68a !important;
+        }
+        body.theme-arcade .text-orange-800,
+        body.theme-arcade .text-orange-700 {
+          color: #fdba74 !important;
+        }
+        body.theme-arcade .text-emerald-900,
+        body.theme-arcade .text-emerald-800,
+        body.theme-arcade .text-emerald-700 {
+          color: #6ee7b7 !important;
+        }
+        body.theme-arcade .text-teal-800,
+        body.theme-arcade .text-teal-700 {
+          color: #5eead4 !important;
+        }
+        body.theme-arcade .text-rose-900,
+        body.theme-arcade .text-rose-800,
+        body.theme-arcade .text-rose-700,
+        body.theme-arcade .text-rose-600 {
+          color: #fda4af !important;
+        }
+        body.theme-arcade .text-pink-700,
+        body.theme-arcade .text-pink-600 {
+          color: #f9a8d4 !important;
+        }
+        body.theme-arcade .text-indigo-900,
+        body.theme-arcade .text-indigo-800,
+        body.theme-arcade .text-indigo-700 {
+          color: #a5b4fc !important;
+        }
+        body.theme-arcade .text-purple-900,
+        body.theme-arcade .text-purple-800,
+        body.theme-arcade .text-purple-700 {
+          color: #d8b4fe !important;
+        }
+        body.theme-arcade .text-skyNote-800,
+        body.theme-arcade .text-skyNote-700,
+        body.theme-arcade .text-sky-900,
+        body.theme-arcade .text-sky-800 {
+          color: #7dd3fc !important;
+        }
+        body.theme-arcade .text-slate-900,
+        body.theme-arcade .text-slate-800 {
+          color: #f8fafc !important;
+        }
+        body.theme-arcade .text-slate-700 {
+          color: #e2e8f0 !important;
+        }
+        body.theme-arcade .text-slate-600 {
+          color: #cbd5e1 !important;
+        }
+        body.theme-arcade .text-slate-500 {
+          color: #94a3b8 !important;
+        }
+
+        /* 3. 밝은 포인트 배지/버튼 안에서는 어두운 글자 유지 (대비 보호) */
+        body.theme-arcade .bg-amber-400,
+        body.theme-arcade .bg-amber-400 *,
+        body.theme-arcade .bg-amber-300,
+        body.theme-arcade .bg-amber-300 *,
+        body.theme-arcade .bg-yellow-300,
+        body.theme-arcade .bg-yellow-300 *,
+        body.theme-arcade .bg-sky-400,
+        body.theme-arcade .bg-sky-400 *,
+        body.theme-arcade .from-pink-400.via-amber-300,
+        body.theme-arcade .from-pink-400.via-amber-300 *,
+        body.theme-arcade .from-amber-400.via-yellow-300,
+        body.theme-arcade .from-amber-400.via-yellow-300 *,
+        body.theme-arcade #pack-rip-strip,
+        body.theme-arcade #pack-rip-strip * {
+          color: #0f172a !important;
+        }
+
+        /* 4. 데일리 연속 달성(Streak) 배너 다크모드 전용 고대비 스타일 */
+        body.theme-arcade .daily-streak-banner {
+          background: linear-gradient(135deg, rgba(30, 41, 59, 0.92), rgba(15, 23, 42, 0.96)) !important;
+          border-color: rgba(251, 191, 36, 0.42) !important;
+        }
+        body.theme-arcade .daily-streak-badge {
+          background: linear-gradient(90deg, #ea580c, #d97706) !important;
+          color: #ffffff !important;
+        }
+        body.theme-arcade .daily-streak-status {
+          color: #fde68a !important;
+        }
+        body.theme-arcade .daily-streak-next-pill {
+          background: rgba(15, 23, 42, 0.92) !important;
+          border-color: rgba(251, 191, 36, 0.48) !important;
+          color: #f8fafc !important;
+        }
+        body.theme-arcade .daily-streak-next-pill .text-rose-600 {
+          color: #fbbf24 !important;
+        }
+        body.theme-arcade .daily-streak-card.is-next {
+          background: rgba(30, 41, 59, 0.95) !important;
+          border-color: #fb923c !important;
+          box-shadow: 0 0 0 2px rgba(251, 146, 60, 0.28) !important;
+          color: #ffffff !important;
+        }
+        body.theme-arcade .daily-streak-card.is-locked {
+          background: rgba(15, 23, 42, 0.78) !important;
+          border-color: rgba(148, 163, 184, 0.34) !important;
+          color: #e2e8f0 !important;
+        }
+        body.theme-arcade .daily-streak-card.is-reached {
+          background: rgba(6, 78, 59, 0.55) !important;
+          border-color: rgba(52, 211, 153, 0.72) !important;
+          color: #ecfdf5 !important;
+        }
+        body.theme-arcade .daily-streak-card.is-locked .daily-streak-dday {
+          color: #94a3b8 !important;
+        }
+        body.theme-arcade .daily-streak-card.is-next .daily-streak-dday {
+          color: #fdba74 !important;
+        }
+        body.theme-arcade .daily-streak-card.is-reached .daily-streak-dday {
+          color: #6ee7b7 !important;
+        }
+        body.theme-arcade .daily-streak-card .daily-streak-reward {
+          color: #cbd5e1 !important;
+        }
+        body.theme-arcade .daily-streak-card.is-next .daily-streak-reward {
+          color: #fef3c7 !important;
+        }
+        body.theme-arcade .daily-streak-footnote {
+          color: #cbd5e1 !important;
+        }
+
+        /* 5. 입력창 · 셀렉트 · 날짜 선택기 · 모달 입력 다크모드 고대비 */
+        body.theme-arcade input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+        body.theme-arcade select,
+        body.theme-arcade textarea {
+          background-color: #0f172a !important;
+          color: #f8fafc !important;
+          border-color: rgba(148, 163, 184, 0.45) !important;
+          color-scheme: dark;
+        }
+        body.theme-arcade input::placeholder,
+        body.theme-arcade textarea::placeholder {
+          color: #94a3b8 !important;
+        }
+        body.theme-arcade select option {
+          background-color: #0f172a;
+          color: #f8fafc;
+        }
+      `;
+      (document.head || document.documentElement).appendChild(style);
+    }
+
     function applyUiTheme(themeName) {
+      injectArcadeDarkContrastFix();
       const isArcade = themeName !== 'light';
       document.body.classList.toggle('theme-arcade', isArcade);
       const btn = document.getElementById('sidebar-theme-btn');
@@ -353,7 +581,6 @@
       try { saved = localStorage.getItem(UI_THEME_KEY) || 'arcade'; } catch {}
       applyUiTheme(saved);
 
-      // 앨범 카드 & 뒤집힌 팩 카드에 마우스 반응 3D 틸트 + 광택 반사
       document.addEventListener('mousemove', (e) => {
         const card = e.target.closest('.album-card-frame, .flip-card.is-flipped');
         if (!card) return;

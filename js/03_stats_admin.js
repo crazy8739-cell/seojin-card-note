@@ -1,4 +1,4 @@
-// 3-3~3-4. 학습 현황 · 관리자 모드
+// 3-3~3-4. 학습 현황 · 관리자 모드 · 데일리 연속 달성 보상
 // [자동 분리] 이 파일은 순서가 중요합니다: HTML의 <script src> 순서를 바꾸지 마세요.
     /*************************************************************************
      * 3-3. 학습 현황(D1) · 구구단 문제별 기록(D2) · 모의고사 타이머(D3) · 백업 알림(D4)
@@ -7,6 +7,15 @@
     const BACKUP_REMIND_DAYS = 3;             // 백업 알림 기준 일수 (3일)
     const MAX_DAILY_NEW_PER_SUBJECT = 10;     // 과목당 하루 신규(미출제) 항목 상한
     const DAILY_VIEW_YM_KEY = 'seojin_daily_archive_ym_v1';
+
+    // 데일리 연속 달성(Streak) 보상 기준 (2026-12-13 완료분부터 인정 · 밀린 날짜 소급 연결 · 끊기면 1일부터 리셋)
+    const DAILY_STREAK_START_DATE = '2026-12-13';
+    const DAILY_STREAK_MILESTONES = [
+      { days: 3,  packs: 1, stickers: 0, label: '3일 연속' },
+      { days: 7,  packs: 2, stickers: 1, label: '7일 연속' },
+      { days: 14, packs: 3, stickers: 2, label: '14일 연속' },
+      { days: 30, packs: 5, stickers: 4, label: '30일 연속' },
+    ];
 
     let dailyArchiveViewYm = null;
     try {
@@ -22,7 +31,7 @@
     }
 
     function shiftDailyArchiveMonth(deltaMonths = 1) {
-      const today = typeof getTodayKey === 'function' ? getTodayKey() : '2026-12-09';
+      const today = typeof getTodayKey === 'function' ? getTodayKey() : '2026-12-13';
       const baseYm = dailyArchiveViewYm || (activeMissionDate && /^\d{4}-\d{2}-\d{2}$/.test(activeMissionDate) ? activeMissionDate.slice(0, 7) : today.slice(0, 7));
       const [yStr, mStr] = baseYm.split('-');
       const d = new Date(Date.UTC(Number(yStr), Number(mStr) - 1 + Number(deltaMonths || 0), 1));
@@ -92,6 +101,236 @@
       return state.dailyMissedBonusClaimedDates;
     }
 
+    function getDailyStreakClaimedStore() {
+      if (!state.dailyStreakClaimed || typeof state.dailyStreakClaimed !== 'object') {
+        state.dailyStreakClaimed = {};
+      }
+      return state.dailyStreakClaimed;
+    }
+
+    function shiftDateKeyStr(dateStr, deltaDays) {
+      const d = new Date(`${dateStr}T12:00:00Z`);
+      d.setUTCDate(d.getUTCDate() + Number(deltaDays || 0));
+      return d.toISOString().slice(0, 10);
+    }
+
+    function isDailyAllDoneOnDate(dKey) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(String(dKey || ''))) return false;
+      const today = getTodayKey();
+      const map = dKey === today ? getDailyDoneMap(today) : (getDailyModulesByDateStore()[dKey] || {});
+      return DAILY_MODULE_META.every(m => Boolean(map[m.key]));
+    }
+
+    const DAILY_STREAK_CYCLE_LEN = 30;
+
+    function getDailyMissionStreakInfo() {
+      const today = getTodayKey();
+      const todayDone = isDailyAllDoneOnDate(today);
+      const yesterday = shiftDateKeyStr(today, -1);
+      const yesterdayDone = yesterday >= DAILY_STREAK_START_DATE && isDailyAllDoneOnDate(yesterday);
+
+      let anchor = null;
+      if (today >= DAILY_STREAK_START_DATE && todayDone) {
+        anchor = today;
+      } else if (yesterdayDone) {
+        anchor = yesterday;
+      }
+
+      let totalStreak = 0;
+      let rawCycleStartDate = null;
+
+      if (anchor) {
+        let cursor = anchor;
+        while (cursor >= DAILY_STREAK_START_DATE && isDailyAllDoneOnDate(cursor)) {
+          totalStreak += 1;
+          rawCycleStartDate = cursor;
+          cursor = shiftDateKeyStr(cursor, -1);
+        }
+      }
+
+      // 30일 완주 시 보상 지급 후 다음 날부터 새 1일로 초기화 (반복 도전 가능)
+      const completedCycles = Math.floor(totalStreak / DAILY_STREAK_CYCLE_LEN);
+      let currentStreak = 0;
+      let cycleIndex = 0;
+      let cycleStartDate = null;
+      let isCycleJustCompleted = false;
+
+      if (totalStreak > 0) {
+        if (totalStreak % DAILY_STREAK_CYCLE_LEN === 0) {
+          if (todayDone) {
+            // 오늘 30일째 완주: 30일 달성 축하 화면 표시 후 내일부터 새로 1일 시작
+            currentStreak = DAILY_STREAK_CYCLE_LEN;
+            cycleIndex = Math.max(0, completedCycles - 1);
+            cycleStartDate = shiftDateKeyStr(rawCycleStartDate, cycleIndex * DAILY_STREAK_CYCLE_LEN);
+            isCycleJustCompleted = true;
+          } else {
+            // 어제 30일째 완주 완료: 오늘은 새 사이클 0일차 (오늘 완료 시 새로 1일 시작)
+            currentStreak = 0;
+            cycleIndex = completedCycles;
+            cycleStartDate = today;
+          }
+        } else {
+          cycleIndex = Math.floor((totalStreak - 1) / DAILY_STREAK_CYCLE_LEN);
+          currentStreak = ((totalStreak - 1) % DAILY_STREAK_CYCLE_LEN) + 1;
+          cycleStartDate = shiftDateKeyStr(rawCycleStartDate, cycleIndex * DAILY_STREAK_CYCLE_LEN);
+        }
+      }
+
+      const claimedStore = getDailyStreakClaimedStore();
+      const nextMilestone = DAILY_STREAK_MILESTONES.find(m => currentStreak < m.days) || null;
+      const daysLeftToNext = nextMilestone ? Math.max(0, nextMilestone.days - currentStreak) : 0;
+
+      return {
+        startDate: DAILY_STREAK_START_DATE,
+        today,
+        todayDone,
+        totalStreak,
+        rawCycleStartDate,
+        completedCycles,
+        cycleIndex,
+        isCycleJustCompleted,
+        currentStreak,
+        cycleStartDate,
+        nextMilestone,
+        daysLeftToNext,
+        milestones: DAILY_STREAK_MILESTONES.map(m => ({
+          ...m,
+          reached: currentStreak >= m.days,
+          claimed: Boolean(cycleStartDate && claimedStore[`${cycleStartDate}_${m.days}`]),
+        })),
+      };
+    }
+
+    function evaluateDailyStreakRewards() {
+      const info = getDailyMissionStreakInfo();
+      if (!info.rawCycleStartDate || info.totalStreak <= 0) return [];
+
+      const claimedStore = getDailyStreakClaimedStore();
+      const grantedList = [];
+      const maxCycleIdx = Math.floor((info.totalStreak - 1) / DAILY_STREAK_CYCLE_LEN);
+
+      // 밀린 날짜 소급 완료로 30일 경계를 넘어가더라도 각 30일 사이클별 보상을 누락·중복 없이 지급
+      for (let cIdx = 0; cIdx <= maxCycleIdx; cIdx++) {
+        const cStart = shiftDateKeyStr(info.rawCycleStartDate, cIdx * DAILY_STREAK_CYCLE_LEN);
+        const cDays = Math.min(DAILY_STREAK_CYCLE_LEN, info.totalStreak - cIdx * DAILY_STREAK_CYCLE_LEN);
+
+        DAILY_STREAK_MILESTONES.forEach(m => {
+          if (cDays >= m.days) {
+            const claimKey = `${cStart}_${m.days}`;
+            if (!claimedStore[claimKey]) {
+              claimedStore[claimKey] = {
+                date: info.today,
+                cycleStart: cStart,
+                cycleIndex: cIdx,
+                days: m.days,
+                packs: m.packs,
+                stickers: m.stickers,
+                at: Date.now(),
+              };
+              state.packs = (state.packs || 0) + m.packs;
+              let actualStickers = 0;
+              if (m.stickers > 0 && typeof window.grantPraiseStickers === 'function') {
+                actualStickers = window.grantPraiseStickers(
+                  m.stickers,
+                  `데일리 미션 ${m.days}일 연속 달성 보너스!`,
+                  '데일리 연속 달성'
+                );
+              }
+              grantedList.push({ ...m, actualStickers });
+            }
+          }
+        });
+      }
+
+      if (grantedList.length > 0) {
+        saveState();
+        if (typeof playSfx === 'function') {
+          try { playSfx('achieve'); } catch {}
+        }
+        if (typeof launchConfetti === 'function') {
+          try { launchConfetti(true, 'UR'); } catch {}
+        }
+        grantedList.forEach(g => {
+          const stickerTxt = g.stickers > 0 ? ` + 칭찬스티커 +${g.stickers}개` : '';
+          const resetTxt = g.days === DAILY_STREAK_CYCLE_LEN ? ' (내일부터 새로 1일 시작!)' : '';
+          if (typeof showToast === 'function') {
+            showToast(`🔥 데일리 ${g.days}일 연속 달성! 보너스 카드팩 +${g.packs}팩${stickerTxt} 지급!${resetTxt}`, 'amber');
+          }
+        });
+      }
+
+      return grantedList;
+    }
+
+    function renderDailyStreakBannerHtml() {
+      const info = getDailyMissionStreakInfo();
+      const nextM = info.nextMilestone;
+      const nextRewardText = nextM
+        ? `카드팩 +${nextM.packs}팩${nextM.stickers > 0 ? ` · 칭찬스티커 +${nextM.stickers}개` : ''}`
+        : '30일 연속 완주! 내일부터 새로 1일 시작!';
+      const roundTag = info.cycleIndex > 0 ? ` · ${info.cycleIndex + 1}회차` : '';
+
+      let statusText = '';
+      if (info.isCycleJustCompleted) {
+        statusText = '👑 30일 완주 보상 수령 완료! 내일 5종 완료 시 새로 1일부터 시작돼요!';
+      } else if (info.todayDone) {
+        statusText = '✅ 오늘 5종 완료! 내일도 이어가면 연속 기록이 쌓여요';
+      } else if (info.currentStreak > 0) {
+        statusText = `📌 오늘 5종 완료 시 ${info.currentStreak + 1}일 연속!`;
+      } else if (info.completedCycles > 0) {
+        statusText = `🎉 30일 완주 ${info.completedCycles}회 달성! 오늘 5종을 완료하면 새 1일 연속이 시작돼요!`;
+      } else {
+        statusText = '📌 오늘 5종을 완료하면 1일 연속이 시작돼요!';
+      }
+
+      return `
+        <div class="daily-streak-banner mb-6 p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-amber-50 via-orange-50 to-rose-50 border-2 border-amber-300 shadow-xs">
+          <div class="flex items-center justify-between flex-wrap gap-3 mb-3">
+            <div class="flex items-center gap-2.5 flex-wrap">
+              <span class="daily-streak-badge px-3 py-1 rounded-full bg-orange-500 text-white text-xs font-extrabold whitespace-nowrap">
+                🔥 데일리 연속 ${info.currentStreak}일째${roundTag}
+              </span>
+              <span class="daily-streak-status text-xs font-extrabold text-amber-900">
+                ${statusText}
+              </span>
+            </div>
+            <div class="daily-streak-next-pill text-xs font-extrabold px-3 py-1.5 rounded-xl bg-white border border-amber-300 text-amber-900">
+              ${nextM
+                ? `🎯 다음 보상(${nextM.days}일 · <b>${info.daysLeftToNext}일 남음</b>): <span class="text-rose-600">${nextRewardText}</span>`
+                : `👑 <span class="text-emerald-700">${nextRewardText}</span>`}
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            ${info.milestones.map(m => {
+              const isNext = nextM && nextM.days === m.days;
+              const stateCls = m.reached
+                ? 'is-reached bg-emerald-100 border-emerald-400 text-emerald-900'
+                : isNext
+                  ? 'is-next bg-white border-orange-400 text-slate-800 ring-2 ring-orange-200'
+                  : 'is-locked bg-white border-amber-200 text-slate-600';
+              return `
+                <div class="daily-streak-card px-3 py-2.5 rounded-xl border ${stateCls} flex flex-col justify-between">
+                  <div class="flex items-center justify-between gap-1">
+                    <span class="text-xs font-extrabold whitespace-nowrap">${m.reached ? '✅' : (isNext ? '🎯' : '🔒')} ${m.days}일 연속</span>
+                    <span class="daily-streak-dday text-[10px] font-extrabold whitespace-nowrap ${m.reached ? 'text-emerald-700' : (isNext ? 'text-orange-600' : 'text-slate-500')}">
+                      ${m.reached ? '달성' : `D-${Math.max(0, m.days - info.currentStreak)}`}
+                    </span>
+                  </div>
+                  <div class="daily-streak-reward text-[11px] font-bold mt-1 whitespace-nowrap">
+                    🎁 +${m.packs}팩${m.stickers > 0 ? ` · 🌟 +${m.stickers}스티커` : ''}
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+          <div class="daily-streak-footnote mt-2.5 text-[11px] font-bold text-amber-800">
+            💡 ${info.startDate} 완료분부터 인정 · 건너뛴 날도 나중에 5종 완료하면 연속으로 연결돼요! (30일 완주 또는 중단 시 새로 1일부터 시작)
+          </div>
+        </div>
+      `;
+    }
+
     function getDailyDoneMap(targetDate = null) {
       const today = getTodayKey();
       const dKey = targetDate || today;
@@ -129,6 +368,7 @@
           grantedAllClearPack = true;
         }
         saveState();
+        if (allDone) evaluateDailyStreakRewards();
         return grantedAllClearPack;
       }
 
@@ -141,6 +381,7 @@
         grantedMissedPack = true;
       }
       saveState();
+      if (allDoneForPast) evaluateDailyStreakRewards();
       return grantedMissedPack;
     }
 
@@ -445,6 +686,7 @@
         }
       }
       saveState();
+      evaluateDailyStreakRewards();
       if (typeof showToast === 'function') {
         showToast(grantPack ? `${clean} 5종 완료 처리 및 +1팩 지급 완료!` : `${clean} 5종 완료 처리 완료!`, 'green');
       }
@@ -648,6 +890,8 @@
               </div>
             </div>
           </div>
+
+          ${renderDailyStreakBannerHtml()}
 
           ${!window.WORDS_LEVEL_DATA?.length || !window.COUNTRIES_DATA?.length || (!window.DAILY_NEWS_DATA?.date && !Object.keys(getDailyArchiveMap()).length) ? '<p role="status" class="mb-3 text-amber-800">일부 자료를 읽지 못해 기본 문제를 사용해요. 부모님은 content 폴더를 확인해 주세요.</p>' : ''}
           <div class="p-6 rounded-2xl bg-skyNote-50 border-2 ${doneMap.news ? 'border-emerald-400' : 'border-emerald-300'} mb-6">
@@ -979,6 +1223,7 @@
         dailyModulesDone: { date: '', done: {} },
         dailyLearning: {}, dailyPending: {},
         dailyAllBonusClaimedDate: '',
+        dailyStreakClaimed: {},
         showCardPrices: true,
         autoBackupOnFinish: false,
       };
@@ -1021,6 +1266,9 @@
         if (!merged.recentAsked || typeof merged.recentAsked !== 'object') merged.recentAsked = {};
         if (!merged.dailyNewTracker || typeof merged.dailyNewTracker !== 'object') {
           merged.dailyNewTracker = { date: getTodayKey(), counts: {} };
+        }
+        if (!merged.dailyStreakClaimed || typeof merged.dailyStreakClaimed !== 'object') {
+          merged.dailyStreakClaimed = {};
         }
         if (typeof merged.showCardPrices !== 'boolean') merged.showCardPrices = true;
         if (typeof merged.autoBackupOnFinish !== 'boolean') merged.autoBackupOnFinish = false;

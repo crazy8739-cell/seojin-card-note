@@ -93,7 +93,6 @@
     function formatQuizHighlightText(text, q, isSubBox = false) {
       const raw = String(text || '');
       if (!raw) return '';
-      // 이미 HTML 강조 태그가 들어 있으면 그대로 살림
       if (/<(span|mark|u|b|strong)\b/i.test(raw)) return raw;
 
       const explicitTarget = q.highlightTarget || q.targetChar || q.focusChar || '';
@@ -516,7 +515,6 @@
         isRetry: s.mode === 'wrong',
       };
 
-      // 1) 이미 오답노트에 있는 문제(재도전 중 오답 또는 동일 문제 재오답)는 새로 만들지 않고 기존 항목만 갱신
       const normQ = String(q.question || '').trim();
       const normHi = String(q.highlight || '').trim();
       const normFlag = String(q.flagCode || '').trim();
@@ -543,7 +541,6 @@
         existing.wrongHistory.push(attemptEntry);
         existing.wrongHistory = existing.wrongHistory.slice(-10);
 
-        // 정상적인 보기·정답이 있을 때만 갱신 (깨진 undefined 값으로 기존 정답을 덮어쓰지 않음)
         if (hasValidChoiceAns) {
           existing.choices = [...q.choices];
           existing.answer = q.answer;
@@ -558,10 +555,8 @@
         return;
       }
 
-      // 2) 오답노트 복습 모드에서 원본 ID가 있는데 못 찾은 경우에도 중복 추가 방지
       if (s.mode === 'wrong' && q.wrongNoteId) return;
 
-      // 3) 완전히 새로운 오답만 신규 등록 (answer/answerIdx, 선택한 보기 번호, 소요 시간 모두 저장)
       state.wrongNotes.unshift({
         id: `w_${nowTs}_${Math.random().toString(36).slice(2, 6)}`,
         date: todayDate,
@@ -607,7 +602,6 @@
       playSfx(isCorrect ? 'correct' : 'wrong');
 
       if (!s.isRetrying) {
-        // 과목별 라이트너 숙달 통계 자동 업데이트
         if (typeof updateLeitnerStat === 'function' && !q.isDelayedRetry) {
           if (q.hanjaChar && state.hanjaStats) updateLeitnerStat(state.hanjaStats, q.hanjaChar, isCorrect, usedHint);
           if (q.idiomId && state.idiomStats) updateLeitnerStat(state.idiomStats, q.idiomId, isCorrect, usedHint);
@@ -632,7 +626,6 @@
         } else {
           if (!q.isDelayedRetry) {
             s.wrongIndices.add(s.index);
-            // 일반 연습·데일리 미션에서 틀린 문제는 세션 끝에서 1회 다시 풀기 자동 추가
             const allowDelayedRetry = s.mode !== 'virtualMock' && s.mode !== 'dailyExam' && s.mode !== 'wrong';
             if (allowDelayedRetry && !q._retryQueued) {
               q._retryQueued = true;
@@ -658,7 +651,6 @@
             state.dailyPending ||= {};
             state.dailyPending[q.dailyKey] = { question: { ...q }, nextDue: addDaysKey(1) };
           }
-          // 일반 과목뿐만 아니라 오늘의 데일리 미션·데일리 시험 오답도 모두 오답노트에 등록
           upsertWrongNoteItem(q, s, isDirectInput, userWrongText);
         }
         if (typeof saveState === 'function') saveState();
@@ -686,13 +678,11 @@
         return;
       }
 
-      // 다음 문항이 있으면 이동 (이미 풀었던 문항이면 상태 복원)
       if (s.index + 1 < s.questions.length) {
         jumpToQuizIndex(s.index + 1);
         return;
       }
 
-      // 마지막 문항인데 앞서 건너뛴 미풀이 문항이 있다면 첫 미풀이 문항으로 안내
       const firstUnansweredIdx = s.questions.findIndex((item) => !s.responses?.has(item));
       if (firstUnansweredIdx >= 0) {
         showToast(`아직 풀지 않은 ${firstUnansweredIdx + 1}번 문제로 이동해요!`, 'amber');
@@ -715,7 +705,7 @@
       const accuracy = baseTotal > 0 ? (s.firstTryCorrectCount / baseTotal) : 0;
 
       if (s.mode === 'virtualMock') {
-        const key = String(s.mockStage);
+        const key = String(s.mockStage || 'virtualMock');
         const prev = state.mockRecords[key] || { attempts: 0, bestScore: 0 };
         prev.attempts += 1;
         prev.bestScore = Math.max(prev.bestScore, s.firstTryCorrectCount);
@@ -724,10 +714,10 @@
         saveState();
       }
 
-      if (s.mode === 'dailyExam') {
-        const examState = typeof ensureDailyExamState === 'function'
-          ? ensureDailyExamState()
-          : (state.dailyExam || { passScore: 80, stamps: 0, totalAttempts: 0, lastScore: null, lastDate: null, history: [] });
+      // 20_daily_exam_board.js가 로드되지 않은 환경에서만 폴백 기록 (중복 스티커/기록 방지)
+      if (s.mode === 'dailyExam' && typeof window.ensureDailyExamState !== 'function') {
+        const examState = state.dailyExam || { passScore: 80, stamps: 0, totalAttempts: 0, lastScore: null, lastDate: null, history: [] };
+        state.dailyExam = examState;
         const scorePct = Math.min(100, Math.round((s.firstTryCorrectCount / Math.max(1, baseTotal)) * 100));
         const passScore = typeof examState.passScore === 'number' ? examState.passScore : 80;
         const stampEarned = scorePct >= passScore;
@@ -801,7 +791,6 @@
         }
       }
 
-      // D4: 자동 백업 옵션이 켜져 있으면 세션 완료 시 자동 저장
       if (state.autoBackupOnFinish) {
         exportBackup(true);
       }
@@ -878,11 +867,9 @@
     }
 
     function renderWrongNotes(root) {
-      // 카드 진화·복습 로그 플러그인(24_card_evolution.js)이 있으면 항상 업그레이드된 오답노트 렌더링
       if (window.CardEvolution && typeof window.CardEvolution.renderWrongNotes === 'function') {
         return window.CardEvolution.renderWrongNotes(root);
       }
-      // 아직 24_card_evolution.js가 로드되지 않았다면 자동으로 불러와 즉시 재렌더링
       if (!document.querySelector('script[src*="24_card_evolution.js"]')) {
         const evoScript = document.createElement('script');
         evoScript.src = './js/24_card_evolution.js';
