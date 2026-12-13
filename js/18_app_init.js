@@ -71,15 +71,22 @@
           const parsed = JSON.parse(reader.result);
           if (!parsed.state) throw new Error('Invalid backup');
           state = migrateDailyRecords({ ...createInitialState(), ...parsed.state });
+          state._updatedAt = Date.now();
           localStorage.setItem(STATE_STORAGE_KEY, JSON.stringify(state));
           if (parsed.album) {
             localStorage.setItem(ALBUM_STORAGE_KEY, JSON.stringify(parsed.album));
           }
           quizSession = null;
-          showToast('백업 데이터를 성공적으로 복원했어요!', 'green');
+          if (window.CloudSync && typeof window.CloudSync.push === 'function') {
+            window.CloudSync.push(true);
+          }
+          if (typeof updateSidebarUI === 'function') updateSidebarUI();
+          showToast('백업 데이터를 복원하고 클라우드에도 안전하게 저장했어요!', 'green');
           renderStage();
         } catch {
           showToast('올바른 백업 파일이 아니에요.', 'rose');
+        } finally {
+          if (event && event.target) event.target.value = '';
         }
       };
       reader.readAsText(file);
@@ -405,6 +412,61 @@
           border-color: rgba(244, 114, 182, 0.36) !important;
         }
 
+        /* 1-2. 파스텔 톤(-100) 배지 및 5과목 라운드 필 다크모드 고대비 보정 */
+        body.theme-arcade .bg-skyNote-100,
+        body.theme-arcade .bg-sky-100 {
+          background-color: rgba(14, 165, 233, 0.22) !important;
+          border-color: rgba(56, 189, 248, 0.42) !important;
+        }
+        body.theme-arcade .bg-emerald-100 {
+          background-color: rgba(16, 185, 129, 0.22) !important;
+          border-color: rgba(52, 211, 153, 0.42) !important;
+        }
+        body.theme-arcade .bg-amber-100 {
+          background-color: rgba(245, 158, 11, 0.22) !important;
+          border-color: rgba(251, 191, 36, 0.42) !important;
+        }
+        body.theme-arcade .bg-orange-100 {
+          background-color: rgba(249, 115, 22, 0.22) !important;
+          border-color: rgba(251, 146, 60, 0.42) !important;
+        }
+        body.theme-arcade .bg-rose-100 {
+          background-color: rgba(244, 63, 94, 0.22) !important;
+          border-color: rgba(251, 113, 133, 0.42) !important;
+        }
+        body.theme-arcade .bg-indigo-100 {
+          background-color: rgba(99, 102, 241, 0.24) !important;
+          border-color: rgba(129, 140, 248, 0.42) !important;
+        }
+        body.theme-arcade .bg-purple-100 {
+          background-color: rgba(168, 85, 247, 0.24) !important;
+          border-color: rgba(192, 132, 252, 0.42) !important;
+        }
+        body.theme-arcade .bg-teal-100 {
+          background-color: rgba(20, 184, 166, 0.22) !important;
+          border-color: rgba(45, 212, 191, 0.42) !important;
+        }
+        body.theme-arcade [id^="cycle-pill-"].bg-white {
+          background-color: rgba(30, 41, 59, 0.92) !important;
+          border-color: rgba(148, 163, 184, 0.34) !important;
+          color: #cbd5e1 !important;
+        }
+        body.theme-arcade [id^="cycle-pill-"].bg-white:hover {
+          background-color: rgba(51, 65, 85, 0.95) !important;
+          border-color: #38bdf8 !important;
+          color: #f8fafc !important;
+        }
+        body.theme-arcade [id^="sec-status-"].bg-skyNote-100 {
+          background-color: rgba(14, 165, 233, 0.26) !important;
+          color: #7dd3fc !important;
+          border: 1px solid rgba(56, 189, 248, 0.45) !important;
+        }
+        body.theme-arcade [id^="sec-status-"].bg-emerald-100 {
+          background-color: rgba(16, 185, 129, 0.26) !important;
+          color: #6ee7b7 !important;
+          border: 1px solid rgba(52, 211, 153, 0.45) !important;
+        }
+
         /* 2. 투명도 접미사가 붙거나 어두운 톤 텍스트 가독성 보정 */
         body.theme-arcade .text-amber-800\\/80,
         body.theme-arcade .text-amber-900,
@@ -563,6 +625,8 @@
       injectArcadeDarkContrastFix();
       const isArcade = themeName !== 'light';
       document.body.classList.toggle('theme-arcade', isArcade);
+      document.documentElement.style.backgroundColor = isArcade ? '#0f172a' : '#f8fafc';
+      document.documentElement.style.colorScheme = isArcade ? 'dark' : 'light';
       const btn = document.getElementById('sidebar-theme-btn');
       if (btn) {
         btn.textContent = isArcade ? '🕹️ 테마: 아케이드 (다크)' : '☀️ 테마: 라이트 (밝은 노트)';

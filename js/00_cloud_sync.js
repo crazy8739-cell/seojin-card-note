@@ -1,4 +1,4 @@
-// 0. 클라우드 자동 동기화 모듈 (Supabase REST API 연동)
+// 0. 클라우드 자동 동기화 모듈 (Supabase REST API 연동 · 초기화/빈 데이터 덮어쓰기 원천 차단)
 // PC · 안드로이드 태블릿 · 아이폰 간 진행상황 & 카드 앨범 자동 공유
 (function initCloudSync() {
   const CLOUD_CONFIG = {
@@ -8,6 +8,7 @@
   };
 
   let isSyncing = false;
+  let hasPulledOnce = false;
   let lastSyncedHash = '';
   let pushDebounceTimer = null;
 
@@ -46,6 +47,47 @@
     } catch {
       return new Date().toISOString().slice(0, 10);
     }
+  }
+
+  // 상태가 빈 초기 상태인지 실제 학습 기록이 있는지 판별하는 가중치 계산
+  function getStateProgressWeight(stateObj, albumObj) {
+    if (!stateObj || typeof stateObj !== 'object') return 0;
+    const solved = Number(stateObj.totalSolved) || 0;
+    const albumKinds = albumObj && typeof albumObj === 'object' ? Object.keys(albumObj).length : 0;
+    const wrongCnt = Array.isArray(stateObj.wrongNotes) ? stateObj.wrongNotes.length : 0;
+    const stamps = Number(stateObj.dailyExam?.stamps) || 0;
+    const examHist = Array.isArray(stateObj.dailyExam?.history) ? stateObj.dailyExam.history.length : 0;
+    const mockHist = Array.isArray(stateObj.dailyExam?.mockHistory) ? stateObj.dailyExam.mockHistory.length : 0;
+    const hanjaSeen = Object.keys(stateObj.hanjaStats || {}).length;
+    const engSeen = Object.keys(stateObj.englishStats || {}).length;
+    const korSeen = Object.keys(stateObj.koreanStats || {}).length;
+    const idiomSeen = Object.keys(stateObj.idiomStats || {}).length;
+    const histSeen = Object.keys(stateObj.historyStats || {}).length;
+    const flagSeen = Object.keys(stateObj.flagStats || {}).length;
+    const dailyDates = Object.keys(stateObj.dailyModulesByDate || {}).length
+      + (stateObj.dailyNewsCompletedDate ? 1 : 0)
+      + Object.keys(stateObj.dailyModulesDone?.done || {}).filter((k) => stateObj.dailyModulesDone.done[k]).length;
+    const vaultNotes = Array.isArray(stateObj.seojinVault?.notes) ? stateObj.seojinVault.notes.length : 0;
+    const vaultFavs = Array.isArray(stateObj.seojinVault?.favoriteCardIds) ? stateObj.seojinVault.favoriteCardIds.length : 0;
+    const vaultPin = stateObj.seojinVault?.pin ? 1 : 0;
+    return (
+      solved +
+      albumKinds * 5 +
+      wrongCnt +
+      stamps * 10 +
+      examHist * 5 +
+      mockHist * 5 +
+      hanjaSeen +
+      engSeen +
+      korSeen +
+      idiomSeen +
+      histSeen +
+      flagSeen +
+      dailyDates * 3 +
+      vaultNotes +
+      vaultFavs +
+      vaultPin
+    );
   }
 
   function computeDataHash(stateObj, albumObj) {
@@ -99,6 +141,93 @@
       }
     }
     return merged;
+  }
+
+  // 과목별 라이트너 학습 통계 스마트 병합 (어느 쪽이든 더 많이 공부한 기록 보존)
+  function mergeLeitnerStatsMap(localMap, remoteMap) {
+    const l = localMap && typeof localMap === 'object' ? localMap : {};
+    const r = remoteMap && typeof remoteMap === 'object' ? remoteMap : {};
+    const keys = new Set([...Object.keys(r), ...Object.keys(l)]);
+    const merged = {};
+    keys.forEach((k) => {
+      const a = r[k];
+      const b = l[k];
+      if (!a) {
+        merged[k] = { ...b };
+        return;
+      }
+      if (!b) {
+        merged[k] = { ...a };
+        return;
+      }
+      const aDates = Array.isArray(a.correctDates) ? a.correctDates : [];
+      const bDates = Array.isArray(b.correctDates) ? b.correctDates : [];
+      const mergedDates = Array.from(new Set([...aDates, ...bDates])).sort();
+      const bNewer = String(b.lastSeenDate || '') >= String(a.lastSeenDate || '');
+      const base = bNewer ? { ...a, ...b } : { ...b, ...a };
+      base.seen = Math.max(Number(a.seen) || 0, Number(b.seen) || 0);
+      base.correct = Math.max(Number(a.correct) || 0, Number(b.correct) || 0);
+      base.box = Math.max(Number(a.box) || 0, Number(b.box) || 0);
+      if (mergedDates.length > 0) base.correctDates = mergedDates;
+      merged[k] = base;
+    });
+    return merged;
+  }
+
+  function mergeDailyLogSmart(localLog, remoteLog) {
+    const l = localLog && typeof localLog === 'object' ? localLog : {};
+    const r = remoteLog && typeof remoteLog === 'object' ? remoteLog : {};
+    const keys = new Set([...Object.keys(r), ...Object.keys(l)]);
+    const merged = {};
+    keys.forEach((dKey) => {
+      const a = r[dKey] || {};
+      const b = l[dKey] || {};
+      merged[dKey] = {
+        solved: Math.max(Number(a.solved) || 0, Number(b.solved) || 0),
+        correct: Math.max(Number(a.correct) || 0, Number(b.correct) || 0),
+        wrong: Math.max(Number(a.wrong) || 0, Number(b.wrong) || 0),
+      };
+    });
+    return merged;
+  }
+
+  function mergeDailyModulesByDateSmart(localMap, remoteMap) {
+    const l = localMap && typeof localMap === 'object' ? localMap : {};
+    const r = remoteMap && typeof remoteMap === 'object' ? remoteMap : {};
+    const keys = new Set([...Object.keys(r), ...Object.keys(l)]);
+    const merged = {};
+    keys.forEach((dKey) => {
+      const a = r[dKey] && typeof r[dKey] === 'object' ? r[dKey] : {};
+      const b = l[dKey] && typeof l[dKey] === 'object' ? l[dKey] : {};
+      const dayObj = {};
+      new Set([...Object.keys(a), ...Object.keys(b)]).forEach((mKey) => {
+        if (a[mKey] || b[mKey]) dayObj[mKey] = true;
+      });
+      merged[dKey] = dayObj;
+    });
+    return merged;
+  }
+
+  function mergeGugudanStatsSmart(localG, remoteG) {
+    const l = localG && typeof localG === 'object' ? localG : {};
+    const r = remoteG && typeof remoteG === 'object' ? remoteG : {};
+    const lPairs = l.pairStats && typeof l.pairStats === 'object' ? l.pairStats : {};
+    const rPairs = r.pairStats && typeof r.pairStats === 'object' ? r.pairStats : {};
+    const pairStats = {};
+    new Set([...Object.keys(rPairs), ...Object.keys(lPairs)]).forEach((k) => {
+      const a = rPairs[k];
+      const b = lPairs[k];
+      if (!a) pairStats[k] = { ...b };
+      else if (!b) pairStats[k] = { ...a };
+      else pairStats[k] = (Number(b.seen) || 0) >= (Number(a.seen) || 0) ? { ...b } : { ...a };
+    });
+    return {
+      bestStreak: Math.max(Number(l.bestStreak) || 0, Number(r.bestStreak) || 0),
+      totalSolved: Math.max(Number(l.totalSolved) || 0, Number(r.totalSolved) || 0),
+      totalCorrect: Math.max(Number(l.totalCorrect) || 0, Number(r.totalCorrect) || 0),
+      earnedPacks: Math.max(Number(l.earnedPacks) || 0, Number(r.earnedPacks) || 0),
+      pairStats,
+    };
   }
 
   // 시험 기록 배열 스마트 병합 (중복 제거 + 최신 날짜 우선)
@@ -211,7 +340,6 @@
       const lDay = lMap[dKey] || {};
       const rDay = rMap[dKey] || {};
 
-      // 풀이 이벤트 중복 제거 병합
       const evMap = new Map();
       [...(Array.isArray(rDay.events) ? rDay.events : []), ...(Array.isArray(lDay.events) ? lDay.events : [])].forEach((ev) => {
         if (!ev || typeof ev !== 'object') return;
@@ -222,7 +350,6 @@
         .sort((a, b) => String(b.time || '').localeCompare(String(a.time || '')))
         .slice(0, 80);
 
-      // 앨범 방문 세션 중복 제거 병합
       const sesMap = new Map();
       [...(Array.isArray(rDay.albumSessions) ? rDay.albumSessions : []), ...(Array.isArray(lDay.albumSessions) ? lDay.albumSessions : [])].forEach((s) => {
         if (!s || typeof s !== 'object') return;
@@ -236,7 +363,6 @@
       const sumSessionsSec = albumSessions.reduce((acc, s) => acc + (Number(s.sec) || 0), 0);
       const albumSec = Math.max(Number(lDay.albumSec) || 0, Number(rDay.albumSec) || 0, sumSessionsSec);
 
-      // 비밀 금고 방문 세션 중복 제거 병합
       const vSesMap = new Map();
       [...(Array.isArray(rDay.vaultSessions) ? rDay.vaultSessions : []), ...(Array.isArray(lDay.vaultSessions) ? lDay.vaultSessions : [])].forEach((s) => {
         if (!s || typeof s !== 'object') return;
@@ -286,7 +412,7 @@
 
     const lPinAt = l.pinUpdatedAt || 0;
     const rPinAt = r.pinUpdatedAt || 0;
-    const pin = lPinAt > rPinAt ? (l.pin || '') : (r.pin || l.pin || '');
+    const pin = lPinAt > rPinAt ? (l.pin || r.pin || '') : (r.pin || l.pin || '');
 
     const lFavAt = l.favUpdatedAt || 0;
     const rFavAt = r.favUpdatedAt || 0;
@@ -345,21 +471,81 @@
     };
   }
 
-  function mergeStatesSmart(localState, remoteState, remoteUpdatedFallback, forcePreferRemote) {
+  function mergeStatesSmart(localState, remoteState, remoteUpdatedFallback, forcePreferRemote, localAlbum, remoteAlbum) {
     const l = localState && typeof localState === 'object' ? localState : {};
     const r = remoteState && typeof remoteState === 'object' ? remoteState : {};
     const localUpdated = l._updatedAt || 0;
     const remoteUpdated = r._updatedAt || remoteUpdatedFallback || 0;
-    const localSolved = l.totalSolved || 0;
-    const remoteSolved = r.totalSolved || 0;
+    const localSolved = Number(l.totalSolved) || 0;
+    const remoteSolved = Number(r.totalSolved) || 0;
 
-    const preferRemoteBase = forcePreferRemote || remoteUpdated > localUpdated || remoteSolved > localSolved;
+    const localWeight = getStateProgressWeight(l, localAlbum);
+    const remoteWeight = getStateProgressWeight(r, remoteAlbum);
+
+    // 핵심 안전장치: 빈 데이터(weight === 0)가 실제 학습 기록(weight > 0)을 절대 덮어쓰지 못하도록 차단
+    let preferRemoteBase;
+    if (localWeight > 0 && remoteWeight === 0) {
+      preferRemoteBase = false;
+    } else if (localWeight === 0 && remoteWeight > 0) {
+      preferRemoteBase = true;
+    } else if (remoteSolved !== localSolved) {
+      preferRemoteBase = remoteSolved > localSolved;
+    } else {
+      preferRemoteBase = Boolean(forcePreferRemote) || remoteUpdated >= localUpdated;
+    }
+
     const initial = typeof createInitialState === 'function' ? createInitialState() : {};
     const nextState = preferRemoteBase
       ? { ...initial, ...l, ...r }
       : { ...initial, ...r, ...l };
 
-    // 핵심 공유 데이터는 항상 스마트 병합하여 동시 사용 시 충돌/유실 0% 보장
+    // 누적 수치 & 과목별 통계 스마트 병합 (어느 기기에서 풀었든 기록 유실 0%)
+    nextState.totalSolved = Math.max(localSolved, remoteSolved);
+    nextState.cycleRounds = Math.max(Number(l.cycleRounds) || 0, Number(r.cycleRounds) || 0);
+    nextState.hanjaStats = mergeLeitnerStatsMap(l.hanjaStats, r.hanjaStats);
+    nextState.englishStats = mergeLeitnerStatsMap(l.englishStats, r.englishStats);
+    nextState.koreanStats = mergeLeitnerStatsMap(l.koreanStats, r.koreanStats);
+    nextState.idiomStats = mergeLeitnerStatsMap(l.idiomStats, r.idiomStats);
+    nextState.historyStats = mergeLeitnerStatsMap(l.historyStats, r.historyStats);
+    nextState.flagStats = mergeLeitnerStatsMap(l.flagStats, r.flagStats);
+    nextState.gugudanStats = mergeGugudanStatsSmart(l.gugudanStats, r.gugudanStats);
+    nextState.dailyLog = mergeDailyLogSmart(l.dailyLog, r.dailyLog);
+    nextState.dailyModulesByDate = mergeDailyModulesByDateSmart(l.dailyModulesByDate, r.dailyModulesByDate);
+
+    // 오늘의 데일리 5종 완료 현황 병합 (같은 날짜면 완료한 과목 합집합)
+    if (l.dailyModulesDone?.date && r.dailyModulesDone?.date && l.dailyModulesDone.date === r.dailyModulesDone.date) {
+      const mergedDone = {};
+      new Set([
+        ...Object.keys(r.dailyModulesDone.done || {}),
+        ...Object.keys(l.dailyModulesDone.done || {}),
+      ]).forEach((k) => {
+        if (r.dailyModulesDone.done?.[k] || l.dailyModulesDone.done?.[k]) mergedDone[k] = true;
+      });
+      nextState.dailyModulesDone = { date: l.dailyModulesDone.date, done: mergedDone };
+    }
+
+    if (String(l.dailyNewsCompletedDate || '') > String(nextState.dailyNewsCompletedDate || '')) {
+      nextState.dailyNewsCompletedDate = l.dailyNewsCompletedDate;
+    }
+    if (String(r.dailyNewsCompletedDate || '') > String(nextState.dailyNewsCompletedDate || '')) {
+      nextState.dailyNewsCompletedDate = r.dailyNewsCompletedDate;
+    }
+
+    // 업적 · 지난날 보상 · 데일리 연속 보상 수령 기록 양쪽 합집합 병합
+    nextState.claimedAchievements = {
+      ...(r.claimedAchievements && typeof r.claimedAchievements === 'object' ? r.claimedAchievements : {}),
+      ...(l.claimedAchievements && typeof l.claimedAchievements === 'object' ? l.claimedAchievements : {}),
+    };
+    nextState.dailyMissedBonusClaimedDates = {
+      ...(r.dailyMissedBonusClaimedDates && typeof r.dailyMissedBonusClaimedDates === 'object' ? r.dailyMissedBonusClaimedDates : {}),
+      ...(l.dailyMissedBonusClaimedDates && typeof l.dailyMissedBonusClaimedDates === 'object' ? l.dailyMissedBonusClaimedDates : {}),
+    };
+    nextState.dailyStreakClaimed = {
+      ...(r.dailyStreakClaimed && typeof r.dailyStreakClaimed === 'object' ? r.dailyStreakClaimed : {}),
+      ...(l.dailyStreakClaimed && typeof l.dailyStreakClaimed === 'object' ? l.dailyStreakClaimed : {}),
+    };
+
+    // 핵심 공유 데이터 스마트 병합
     const mergedExam = mergeDailyExamSmart(l.dailyExam, r.dailyExam);
     if (mergedExam) nextState.dailyExam = mergedExam;
 
@@ -378,12 +564,6 @@
     const mergedEvo = mergeCardEvoSmart(l.cardEvo, r.cardEvo);
     if (mergedEvo) nextState.cardEvo = mergedEvo;
 
-    // 데일리 연속 달성 보상 수령 기록 양쪽 합집합 병합 (중복 지급 방지)
-    nextState.dailyStreakClaimed = {
-      ...(r.dailyStreakClaimed && typeof r.dailyStreakClaimed === 'object' ? r.dailyStreakClaimed : {}),
-      ...(l.dailyStreakClaimed && typeof l.dailyStreakClaimed === 'object' ? l.dailyStreakClaimed : {}),
-    };
-
     nextState._updatedAt = Math.max(localUpdated, remoteUpdated);
     return nextState;
   }
@@ -401,6 +581,7 @@
       }
       const rows = await res.json();
       if (!Array.isArray(rows) || rows.length === 0) {
+        hasPulledOnce = true;
         updateCloudStatusBadge('wait', '☁️ 클라우드 데이터 없음 (올리기 필요)');
         if (!silent && typeof showToast === 'function') {
           showToast('ℹ️ 아직 클라우드에 저장된 데이터가 없어요. PC에서 [지금 올리기]를 먼저 눌러 주세요!', 'amber');
@@ -422,17 +603,19 @@
       let shouldPushBackMerged = false;
       if (typeof state === 'object' && state) {
         const remoteHashBefore = computeDataHash(remoteState, remoteAlbum);
-        const nextState = mergeStatesSmart(state, remoteState, remoteUpdatedFallback, !silent);
+        const nextState = mergeStatesSmart(state, remoteState, remoteUpdatedFallback, !silent, localAlbum, remoteAlbum);
         Object.assign(state, nextState);
         if (typeof STATE_STORAGE_KEY !== 'undefined') {
           localStorage.setItem(STATE_STORAGE_KEY, JSON.stringify(state));
         }
         const mergedHashAfter = computeDataHash(state, mergedAlbum);
-        if (mergedHashAfter !== remoteHashBefore) {
+        const mergedWeight = getStateProgressWeight(state, mergedAlbum);
+        if (mergedWeight > 0 && mergedHashAfter !== remoteHashBefore) {
           shouldPushBackMerged = true;
         }
       }
 
+      hasPulledOnce = true;
       lastSyncedHash = computeDataHash(typeof state !== 'undefined' ? state : {}, mergedAlbum);
       if (typeof updateSidebarUI === 'function') updateSidebarUI();
       if (typeof renderStage === 'function') renderStage();
@@ -461,10 +644,26 @@
     }
   }
 
-  async function executePush(force = false) {
+  async function executePush(force = false, allowEmpty = false) {
     if (!isCloudConfigured() || isSyncing) return false;
+    const stateObj = typeof state !== 'undefined' ? state : {};
     const albumObj = typeof loadAlbum === 'function' ? loadAlbum() : {};
-    const curHash = computeDataHash(typeof state !== 'undefined' ? state : {}, albumObj);
+    const localWeight = getStateProgressWeight(stateObj, albumObj);
+
+    // 안전장치 1: 빈 초기 상태로는 클라우드를 절대 덮어쓰지 못하도록 차단
+    if (!allowEmpty && localWeight === 0) {
+      if (force && typeof showToast === 'function') {
+        showToast('🛡️ 현재 기기에 학습 기록이 없어 클라우드 덮어쓰기를 차단했어요. 먼저 [📥 불러오기]를 눌러 주세요!', 'amber');
+      }
+      return false;
+    }
+
+    // 안전장치 2: 최초 클라우드 불러오기(Pull)가 끝나기 전에는 자동 업로드 금지
+    if (!force && !hasPulledOnce) {
+      return false;
+    }
+
+    const curHash = computeDataHash(stateObj, albumObj);
     if (!force && curHash === lastSyncedHash) return true;
 
     isSyncing = true;
@@ -476,7 +675,7 @@
         headers: getHeaders(),
         body: JSON.stringify({
           id: CLOUD_CONFIG.profileId,
-          state_data: typeof state !== 'undefined' ? state : {},
+          state_data: stateObj,
           album_data: albumObj,
           updated_at: new Date().toISOString(),
         }),
@@ -485,6 +684,7 @@
         const errText = await res.text().catch(() => '');
         throw new Error(`HTTP ${res.status} ${errText}`);
       }
+      hasPulledOnce = true;
       lastSyncedHash = curHash;
       updateCloudStatusBadge('ok', '☁️ 클라우드 동기화 완료');
       if (force && typeof showToast === 'function') {
@@ -503,15 +703,15 @@
     }
   }
 
-  function pushToCloud(force = false) {
+  function pushToCloud(force = false, allowEmpty = false) {
     if (!isCloudConfigured()) return;
     if (force) {
       clearTimeout(pushDebounceTimer);
-      executePush(true);
+      executePush(true, allowEmpty);
       return;
     }
     clearTimeout(pushDebounceTimer);
-    pushDebounceTimer = setTimeout(() => executePush(false), 1200);
+    pushDebounceTimer = setTimeout(() => executePush(false, allowEmpty), 1200);
   }
 
   function injectCloudSyncWidget() {
@@ -545,11 +745,12 @@
     isConfigured: isCloudConfigured,
     pull: pullFromCloud,
     push: pushToCloud,
+    hasPulledOnce: () => hasPulledOnce,
   };
 
   window.addEventListener('load', () => {
     injectCloudSyncWidget();
-    setTimeout(() => pullFromCloud(true), 300);
+    setTimeout(() => pullFromCloud(true), 200);
   });
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') {

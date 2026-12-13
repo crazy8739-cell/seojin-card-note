@@ -361,6 +361,7 @@
   function sanitizeAndDeduplicateWrongNotes() {
     if (typeof state !== 'object' || !state || !Array.isArray(state.wrongNotes)) return;
     const origLen = state.wrongNotes.length;
+    if (origLen === 0) return;
     const map = new Map();
     const deduped = [];
     let changed = false;
@@ -433,9 +434,11 @@
   }
 
   // 기존 오답노트 항목들을 1회에 한해 랜덤 복습 0회로 자동 초기화
+  // (주의: 빈 초기 기기에서 saveState()를 호출하면 클라우드 동기화 충돌을 유발하므로 실제 오답이 있을 때만 실행)
   function migrateExistingWrongNotesToZeroOnce() {
     if (typeof state !== 'object' || !state || !Array.isArray(state.wrongNotes)) return;
     if (state.wrongReviewZeroMigratedV1) return;
+    if (state.wrongNotes.length === 0) return;
     state.wrongNotes.forEach((w) => {
       if (!w || typeof w !== 'object') return;
       w.reviewCount = 0;
@@ -2141,8 +2144,10 @@
   function bootCardEvolutionModule() {
     try {
       ensureCardEvoState();
-      migrateExistingWrongNotesToZeroOnce();
-      sanitizeAndDeduplicateWrongNotes();
+      if (typeof state === 'object' && state && Array.isArray(state.wrongNotes) && state.wrongNotes.length > 0) {
+        migrateExistingWrongNotesToZeroOnce();
+        sanitizeAndDeduplicateWrongNotes();
+      }
       injectEvolutionCss();
       hookEvolutionAndWrongNotes();
       if (typeof currentTab !== 'undefined' && currentTab === 'wrong' && !(typeof quizSession !== 'undefined' && quizSession) && typeof renderStage === 'function') {
