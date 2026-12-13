@@ -44,7 +44,10 @@
         color: #fef3c7 !important;
       }
 
-      /* 태블릿 & 모바일 공통 상단 1줄 바 (iOS/Android 상태바 노치 번짐 방지 불투명 배경) */
+      /* 태블릿 & 모바일 공통 상단 1줄 바 (iOS 스크롤 안개/블러 차단용 fixed 고정 + Android 0px safe-area 호환) */
+      html.is-tablet-device {
+        background-color: #0f172a;
+      }
       html.is-tablet-device .tablet-topbar {
         display: flex !important;
         align-items: center !important;
@@ -52,16 +55,24 @@
         flex-wrap: nowrap !important;
         gap: 8px !important;
         box-sizing: border-box !important;
-        position: sticky !important;
+        position: fixed !important;
         top: 0 !important;
+        left: 0 !important;
+        right: 0 !important;
         z-index: 70 !important;
         width: 100% !important;
-        padding: calc(8px + env(safe-area-inset-top, 0px)) 14px 8px !important;
+        min-height: calc(48px + env(safe-area-inset-top, 0px)) !important;
+        padding: calc(6px + env(safe-area-inset-top, 0px)) 14px 6px !important;
         background: #0f172a !important;
         border-bottom: 1px solid rgba(56, 189, 248, 0.32) !important;
         box-shadow: 0 4px 18px rgba(0, 0, 0, 0.3) !important;
         backdrop-filter: none !important;
         -webkit-backdrop-filter: none !important;
+        transform: translateZ(0);
+        -webkit-transform: translateZ(0);
+      }
+      html.is-tablet-device .app-shell {
+        padding-top: calc(48px + env(safe-area-inset-top, 0px)) !important;
       }
 
       body:not(.theme-arcade) .tablet-topbar {
@@ -165,14 +176,14 @@
         }
         html.is-tablet-device .app-sidebar {
           position: sticky !important;
-          top: calc(44px + env(safe-area-inset-top, 0px)) !important;
+          top: calc(48px + env(safe-area-inset-top, 0px)) !important;
           left: auto !important;
           bottom: auto !important;
           z-index: 30 !important;
           width: clamp(304px, 28vw, 336px) !important;
           min-width: 304px !important;
           max-width: 336px !important;
-          height: calc(100dvh - 44px - env(safe-area-inset-top, 0px)) !important;
+          height: calc(100dvh - 48px - env(safe-area-inset-top, 0px)) !important;
           min-height: 0 !important;
           overflow-y: auto !important;
           -webkit-overflow-scrolling: touch;
@@ -238,7 +249,7 @@
          ====================================================================== */
       @media (max-width: 679px) {
         html.is-tablet-device .tablet-topbar {
-          padding: calc(8px + env(safe-area-inset-top, 0px)) 10px 8px !important;
+          padding: calc(6px + env(safe-area-inset-top, 0px)) 10px 6px !important;
           gap: 6px !important;
         }
         html.is-tablet-device .app-sidebar {
