@@ -110,6 +110,21 @@
       return raw.replace(re, `<span class="hanja-yellow-focus">${target}</span>`);
     }
 
+    function getFlagImgUrl(code, width = 240) {
+      const c = String(code || '').trim().toLowerCase();
+      if (!c) return '';
+      return `https://cdn.jsdelivr.net/gh/lipis/flag-icons@7.2.3/flags/4x3/${c}.svg`;
+    }
+
+    function renderQuizFlagBox(code, className = 'w-44 h-28 rounded-lg border border-slate-200') {
+      if (!code) return '';
+      if (typeof renderFlagImgHtml === 'function') {
+        return renderFlagImgHtml(code, className);
+      }
+      const url = getFlagImgUrl(code, 240);
+      return `<img src="${url}" alt="국기 문제" class="${className} object-cover" />`;
+    }
+
     function renderQuizRunner(root) {
       ensureQuizRunnerContrastStyles();
       const s = quizSession;
@@ -149,10 +164,16 @@
         q.questionStartedAt = Date.now();
       }
       const pct = Math.round(((s.index + 1) / s.questions.length) * 100);
-      const isSpelling = q.inputType === 'spelling';
+      const isSpelling = q.inputType === 'spelling' || q.inputType === 'spellbuilder';
       const isHanjaText = q.inputType === 'hanja_text';
       const isDirectInput = isSpelling || isHanjaText;
-      const hintDisplayText = q.hintText || (Array.isArray(q.hints) ? q.hints.join(' / ') : '');
+      const safeCorrectText = String(q.correctText || q.correctAnswer || '');
+      const safeWordToSpeak = String(q.wordToSpeak || ((!q.speakAfterAnswer || s.isAnswered) ? (q.speakText || '') : ''));
+      const safeChoices = Array.isArray(q.choices) ? q.choices : [];
+      const autoSpellHint = isSpelling && safeCorrectText
+        ? safeCorrectText[0] + ' ' + '_ '.repeat(Math.max(0, safeCorrectText.length - 1)).trim()
+        : '';
+      const hintDisplayText = q.hintText || (Array.isArray(q.hints) ? q.hints.join(' / ') : '') || autoSpellHint;
       const answeredCount = s.questions.filter((item) => s.responses?.has(item)).length;
       const allAnswered = answeredCount >= s.questions.length;
       const isLastQuestion = s.index + 1 >= s.questions.length;
@@ -213,7 +234,7 @@
             <div class="text-xs font-extrabold text-skyNote-600 mb-2">${q.type} ${q.isDelayedRetry || s.isRetrying ? '· 🔁 틀린 문제 다시 풀기' : ''}</div>
             ${q.flagCode ? `
               <div class="my-4 inline-flex items-center justify-center p-3 bg-white rounded-2xl border-2 border-slate-200 shadow-sm">
-                <img src="${getFlagImgUrl(q.flagCode, 240)}" alt="국기 문제" class="w-44 h-28 object-cover rounded-lg border border-slate-200" />
+                ${renderQuizFlagBox(q.flagCode, 'w-44 h-28 rounded-lg border border-slate-200')}
               </div>
             ` : ''}
             ${q.highlight ? `
@@ -228,10 +249,10 @@
             ${q.dailyModule ? `<div class="mt-2 flex flex-wrap justify-center gap-2"><button type="button" onclick="readQuestionLoud()" class="px-3 py-1 rounded-full bg-sky-100 text-xs font-bold text-sky-900 cursor-pointer">🔊 듣기</button>${!s.isAnswered && (q.hints || []).length > (s.hintLevel || 0) ? `<button type="button" onclick="revealQuizHint()" class="px-3 py-1 rounded-full bg-amber-100 text-xs font-bold text-amber-900 cursor-pointer">💡 힌트</button>` : ''}</div>` : ''}
             ${(s.hintLevel || 0) > 0 && q.hints ? `<p class="mt-2 text-sm font-bold text-amber-500">${q.hints.slice(0, s.hintLevel).join(' / ')}</p>` : ''}
             ${q.evidenceTask && !s.isAnswered && q.passage ? `<div class="mt-3 p-3 rounded-xl bg-amber-50 text-left max-w-2xl mx-auto"><p class="text-xs font-bold text-amber-900 mb-2">먼저 지문에서 근거 문장을 눌러 고르세요</p>${q.passage.split(/(?<=[.!?다요]\s)/).filter(Boolean).map((sentence, idx) => `<button type="button" onclick="selectEvidenceSentence(${idx})" class="block w-full text-left p-2 mb-1 rounded border text-sm cursor-pointer ${s.evidencePicked === idx ? 'bg-amber-200 border-amber-500 font-bold text-slate-900' : 'bg-white border-amber-200 text-slate-700'}">${sentence.trim()}</button>`).join('')}</div>` : ''}
-            ${q.wordToSpeak && !isSpelling ? `
-              <button onclick="speakEnglishWord('${q.wordToSpeak.replace(/'/g, "\\'")}')"
+            ${safeWordToSpeak && !isSpelling ? `
+              <button onclick="speakEnglishWord('${safeWordToSpeak.replace(/'/g, "\\'")}')"
                 class="mt-3 inline-flex items-center gap-2 px-4 py-2 rounded-full bg-teal-50 hover:bg-teal-100 border border-teal-300 text-teal-700 text-sm font-extrabold cursor-pointer">
-                🔊 영어 발음 듣기 (${q.wordToSpeak})
+                🔊 영어 발음 듣기 (${safeWordToSpeak})
               </button>
             ` : ''}
           </div>
@@ -240,7 +261,7 @@
             <div class="max-w-lg mx-auto mb-6">
               ${isSpelling && !s.isAnswered ? `
                 <div class="flex justify-center gap-2 mb-4">
-                  <button onclick="speakEnglishWord('${q.correctText.replace(/'/g, "\\'")}')"
+                  <button onclick="speakEnglishWord('${safeCorrectText.replace(/'/g, "\\'")}')"
                     class="px-4 py-2 rounded-xl bg-teal-50 hover:bg-teal-100 border border-teal-300 text-teal-700 text-sm font-extrabold cursor-pointer">
                     🔊 발음 듣기
                   </button>
@@ -251,7 +272,7 @@
                 </div>
                 ${s.showHint ? `
                   <div class="mb-4 p-3 rounded-xl bg-amber-50 border border-amber-200 text-center text-sm font-extrabold text-amber-800">
-                    힌트: <span class="tracking-widest text-lg">${hintDisplayText}</span> (${q.correctText.length}글자)
+                    힌트: <span class="tracking-widest text-lg">${hintDisplayText}</span> (${safeCorrectText.length}글자)
                   </div>
                 ` : ''}
               ` : ''}
@@ -292,7 +313,7 @@
             </div>
           ` : `
             <div class="grid grid-cols-1 md:grid-cols-2 gap-3 max-w-2xl mx-auto mb-6">
-              ${q.choices.map((choice, idx) => {
+              ${safeChoices.map((choice, idx) => {
                 let cls = 'q-choice-default bg-slate-50 hover:bg-skyNote-50 border-slate-200 text-slate-900';
                 if (s.isAnswered) {
                   if (idx === q.answer) cls = 'is-correct bg-emerald-50 border-emerald-500 text-emerald-800 ring-2 ring-emerald-200';
@@ -325,8 +346,8 @@
                 ${(isDirectInput ? isTypedAnswerCorrect(q, s.typedAnswer) : s.selected === q.answer)
                   ? '⭕ 정답이에요! 아주 잘했어요!'
                   : isDirectInput
-                    ? `❌ 아쉬워요! 입력: "${s.typedAnswer}" → 정답은 [ ${q.correctText} ] 이에요.`
-                    : `❌ 아쉬워요! 정답은 ${q.answer + 1}번 [ ${q.choices[q.answer]} ] 이에요.`}
+                    ? `❌ 아쉬워요! 입력: "${s.typedAnswer}" → 정답은 [ ${safeCorrectText} ] 이에요.`
+                    : `❌ 아쉬워요! 정답은 ${q.answer + 1}번 [ ${safeChoices[q.answer] ?? safeCorrectText} ] 이에요.`}
               </div>
               <p class="text-sm font-bold text-slate-600">${q.explain}</p>
             </div>
@@ -373,8 +394,9 @@
       if (!s || !Array.isArray(s.questions)) return;
       if (targetIdx < 0 || targetIdx >= s.questions.length) return;
 
-      s.index = targetIdx;
       const q = s.questions[targetIdx];
+      if (!q) return;
+      s.index = targetIdx;
       const saved = s.responses && typeof s.responses.get === 'function' ? s.responses.get(q) : null;
 
       if (saved) {
@@ -597,7 +619,7 @@
 
     function processQuizEvaluation(q, isCorrect, userWrongText = null) {
       const s = quizSession;
-      const isDirectInput = q.inputType === 'spelling' || q.inputType === 'hanja_text';
+      const isDirectInput = q.inputType === 'spelling' || q.inputType === 'spellbuilder' || q.inputType === 'hanja_text';
       const usedHint = (s.hintLevel || 0) > 0 || Boolean(s.showHint);
       playSfx(isCorrect ? 'correct' : 'wrong');
 
@@ -663,7 +685,7 @@
       const s = quizSession;
       if (!s) return;
       const q = s.questions[s.index];
-      const isDirectInput = q.inputType === 'spelling' || q.inputType === 'hanja_text';
+      const isDirectInput = q.inputType === 'spelling' || q.inputType === 'spellbuilder' || q.inputType === 'hanja_text';
       const isCorrect = isDirectInput ? isTypedAnswerCorrect(q, s.typedAnswer) : (s.selected === q.answer);
 
       if (!isCorrect && s.isRetrying) {
@@ -917,7 +939,7 @@
                 <div class="p-4 rounded-2xl border ${w.reviewed ? 'bg-emerald-50/40 border-emerald-200' : 'bg-rose-50/40 border-rose-200'} flex items-center justify-between gap-4 flex-wrap">
                   <div class="flex items-center gap-3.5">
                     ${w.flagCode ? `
-                      <img src="${getFlagImgUrl(w.flagCode, 80)}" alt="국기" class="w-14 h-9 object-cover rounded-lg border border-slate-200 shrink-0" />
+                      ${renderQuizFlagBox(w.flagCode, 'w-14 h-9 rounded-lg border border-slate-200 shrink-0')}
                     ` : w.highlight ? `
                       <div class="hanja-font w-14 h-14 rounded-2xl bg-white border border-rose-200 flex items-center justify-center text-3xl font-bold text-slate-800 shrink-0">${w.highlight}</div>
                     ` : ''}
