@@ -8,8 +8,8 @@
     const MAX_DAILY_NEW_PER_SUBJECT = 10;     // 과목당 하루 신규(미출제) 항목 상한
     const DAILY_VIEW_YM_KEY = 'seojin_daily_archive_ym_v1';
 
-    // 데일리 연속 달성(Streak) 보상 기준 (2026-12-13 완료분부터 인정 · 밀린 날짜 소급 연결 · 끊기면 1일부터 리셋)
-    const DAILY_STREAK_START_DATE = '2026-12-13';
+    // 데일리 연속 달성(Streak) 보상 기준 (2026-12-08 완료분부터 인정 · 밀린 날짜 소급 연결 · 끊기면 1일부터 리셋)
+    const DAILY_STREAK_START_DATE = '2026-12-08';
     const DAILY_STREAK_MILESTONES = [
       { days: 3,  packs: 1, stickers: 0, label: '3일 연속' },
       { days: 7,  packs: 2, stickers: 1, label: '7일 연속' },
@@ -1501,3 +1501,30 @@
       }
       updateSidebarUI();
     }
+
+    // 2026-12-08 소급 적용 및 클라우드 동기화 직후 이미 달성한 연속 보상 자동 확인(중복 지급 방지)
+    window.addEventListener('seojin:cloud-synced', () => {
+      try {
+        const granted = evaluateDailyStreakRewards();
+        if (granted && granted.length > 0 && typeof renderStage === 'function') {
+          renderStage();
+        }
+      } catch (e) {
+        console.warn('[DailyStreak] sync eval skip:', e);
+      }
+    });
+
+    window.addEventListener('load', () => {
+      setTimeout(() => {
+        try {
+          if (!window.CloudSync || !window.CloudSync.isConfigured() || window.CloudSync.hasPulledOnce()) {
+            const granted = evaluateDailyStreakRewards();
+            if (granted && granted.length > 0 && typeof renderStage === 'function') {
+              renderStage();
+            }
+          }
+        } catch (e) {
+          console.warn('[DailyStreak] load eval skip:', e);
+        }
+      }, 1800);
+    });

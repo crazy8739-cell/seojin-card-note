@@ -11,7 +11,310 @@
     { key: 'world',   label: '🌍 세계 탐험',   weight: 2, targetCount: 3, subject: 'social' },
   ];
 
-  const CUTE_STICKERS = ['🐣', '🐥', '🐻', '🐰', '🦊', '🦄', '🌈', '🍓', '🍭', '👑'];
+  // 50칸 = 10개씩 5개의 10단계 진화 도감 (1~10 불사조 · 11~20 우주 드래곤 · 21~30 대양 수호거북 · 31~40 세계수 정령 · 41~50 코스모스 메카)
+  const STICKER_EVO_CHAPTERS = [
+    {
+      chapter: 1,
+      rangeLabel: '1~10번',
+      title: '🔥 불꽃 병아리 → 전설의 불사조',
+      themeColor: 'amber',
+      bgGrad: 'from-amber-100 via-orange-50 to-yellow-100',
+      stages: [
+        { step: 1,  name: '신비한 황금 달걀',     emoji: '🥚', desc: '금빛 무늬가 반짝이는 신비한 알이에요!' },
+        { step: 2,  name: '톡톡 깨어나는 병아리', emoji: '🐣', desc: '껍질을 톡톡 깨고 얼굴을 내밀었어요!' },
+        { step: 3,  name: '삐약삐약 노란 병아리', emoji: '🐥', desc: '포동포동 솜털이 보송보송한 아기 병아리!' },
+        { step: 4,  name: '씩씩한 벼슬 꼬마닭',   emoji: '🐤', desc: '머리 위에 빨간 벼슬이 멋지게 돋았어요!' },
+        { step: 5,  name: '날갯짓 청년 매',       emoji: '🐓', desc: '힘찬 날개와 꼬리 깃털이 자라났어요!' },
+        { step: 6,  name: '창공의 바람 매',       emoji: '🦅', desc: '날카로운 눈빛으로 하늘을 가르는 매!' },
+        { step: 7,  name: '황금 날개 독수리',     emoji: '🦅', desc: '눈부신 금빛 날개를 펼친 거대 독수리!' },
+        { step: 8,  name: '불꽃 날개 파이어호크', emoji: '🔥', desc: '날개 끝에서 뜨거운 불꽃이 타올라요!' },
+        { step: 9,  name: '태양의 신수 피닉스',   emoji: '🔥', desc: '태양처럼 빛나는 불꽃 오라를 둘렀어요!' },
+        { step: 10, name: '전설의 불사조 왕',     emoji: '👑', desc: '10단계 최종 진화! 황금 왕관을 쓴 불사조 왕!' },
+      ],
+    },
+    {
+      chapter: 2,
+      rangeLabel: '11~20번',
+      title: '🐉 아기 도마뱀 → 은하수 드래곤',
+      themeColor: 'emerald',
+      bgGrad: 'from-emerald-100 via-teal-50 to-purple-100',
+      stages: [
+        { step: 1,  name: '용암 비늘 드래곤 알',  emoji: '🥚', desc: '붉고 초록빛 비늘 무늬가 빛나는 알이에요!' },
+        { step: 2,  name: '알 깬 꼬마 도마뱀',    emoji: '🦎', desc: '알껍질을 모자처럼 쓴 귀여운 아기 도마뱀!' },
+        { step: 3,  name: '불꽃 꼬리 도마뱀',     emoji: '🦎', desc: '꼬리 끝에 작은 불꽃이 타오르기 시작했어요!' },
+        { step: 4,  name: '작은 뿔 아기 드래곤',  emoji: '🐲', desc: '머리에 귀여운 뿔과 작은 날개가 돋았어요!' },
+        { step: 5,  name: '하늘 나는 와이번',     emoji: '🐲', desc: '날개를 펼쳐 구름 위를 날아오르는 용!' },
+        { step: 6,  name: '강철 비늘 드래곤',     emoji: '🐉', desc: '단단한 갑옷 비늘을 두른 용맹한 드래곤!' },
+        { step: 7,  name: '번개 갈기 드래곤',     emoji: '⚡', desc: '몸에서 짜릿한 번개 스파크가 튀어요!' },
+        { step: 8,  name: '화염 제왕 드래곤',     emoji: '🔥', desc: '거대한 화염 브레스를 뿜는 제왕 드래곤!' },
+        { step: 9,  name: '메가 골드 드래곤',     emoji: '✨', desc: '황금 날개 4장을 펼친 초진화 드래곤!' },
+        { step: 10, name: '은하수 드래곤 킹',     emoji: '👑', desc: '20번 최종 진화! 별빛 왕관의 우주 드래곤!' },
+      ],
+    },
+    {
+      chapter: 3,
+      rangeLabel: '21~30번',
+      title: '🐢 물방울 거북 → 대양 수호신',
+      themeColor: 'sky',
+      bgGrad: 'from-sky-100 via-cyan-50 to-blue-100',
+      stages: [
+        { step: 1,  name: '진주 물방울 바다 알',  emoji: '🫧', desc: '투명한 물방울 속에서 빛나는 바다 알!' },
+        { step: 2,  name: '알 깬 꼬마 거북이',    emoji: '🐢', desc: '작은 초록 등껍질을 멘 아기 거북이!' },
+        { step: 3,  name: '물총 쏘는 아기 거북',  emoji: '💧', desc: '입에서 동글동글 물방울을 뿜어요!' },
+        { step: 4,  name: '파도 서퍼 거북',       emoji: '🌊', desc: '시원한 파도를 타고 쌩쌩 달리는 거북!' },
+        { step: 5,  name: '강철 등껍질 거북',     emoji: '🛡️', desc: '육각형 무늬가 새겨진 튼튼한 등껍질!' },
+        { step: 6,  name: '쌍대포 거북 장군',     emoji: '💦', desc: '등껍질 양쪽에서 강력한 물대포 발사!' },
+        { step: 7,  name: '산호초 수호거북',     emoji: '🪸', desc: '등 위에 무지개 산호와 진주가 자랐어요!' },
+        { step: 8,  name: '해일 리바이어던',     emoji: '🐋', desc: '거대한 파도를 일으키는 바다의 수호룡!' },
+        { step: 9,  name: '심해의 포세이돈',     emoji: '🔱', desc: '황금 삼지창 오라를 두른 대양의 신!' },
+        { step: 10, name: '대양의 황제 거북왕',   emoji: '👑', desc: '30번 최종 진화! 다이아 왕관의 바다 왕!' },
+      ],
+    },
+    {
+      chapter: 4,
+      rangeLabel: '31~40번',
+      title: '🌱 새싹 요정 → 세계수 정령왕',
+      themeColor: 'lime',
+      bgGrad: 'from-lime-100 via-emerald-50 to-pink-100',
+      stages: [
+        { step: 1,  name: '반짝이는 숲의 씨앗',   emoji: '🌰', desc: '초록 생명의 빛이 잠든 신비한 씨앗!' },
+        { step: 2,  name: '뾰족 싹튼 아기 새싹',  emoji: '🌱', desc: '씨앗을 뚫고 귀여운 두 잎이 솟았어요!' },
+        { step: 3,  name: '잎사귀 망토 요정',     emoji: '🌿', desc: '초록 나뭇잎 망토를 두른 꼬마 요정!' },
+        { step: 4,  name: '꽃봉오리 숲 요정',     emoji: '🌷', desc: '머리 위에 예쁜 분홍 꽃봉오리가 맺혔어요!' },
+        { step: 5,  name: '해바라기 꽃 정령',     emoji: '🌻', desc: '활짝 핀 꽃잎 날개로 날아다니는 정령!' },
+        { step: 6,  name: '고목나무 수호기사',    emoji: '🌳', desc: '단단한 나무 방패로 숲을 지키는 기사!' },
+        { step: 7,  name: '에메랄드 사슴 정령',   emoji: '🦌', desc: '나뭇가지 뿔에 꽃이 핀 신비한 사슴!' },
+        { step: 8,  name: '오로라 숲의 대현자',   emoji: '🍃', desc: '초록 바람과 반딧불이를 부르는 대정령!' },
+        { step: 9,  name: '천년 세계수 수호신',   emoji: '✨', desc: '황금 잎사귀가 빛나는 거대한 숲의 신!' },
+        { step: 10, name: '대자연의 황금 정령왕', emoji: '👑', desc: '40번 최종 진화! 꽃왕관의 대자연 정령왕!' },
+      ],
+    },
+    {
+      chapter: 5,
+      rangeLabel: '41~50번',
+      title: '🤖 미니 봇 → 코스모스 챔피언',
+      themeColor: 'indigo',
+      bgGrad: 'from-sky-100 via-indigo-50 to-amber-100',
+      stages: [
+        { step: 1,  name: '에너지 코어 캡슐',     emoji: '🔋', desc: '푸른 번개 에너지가 뛰는 로봇 코어!' },
+        { step: 2,  name: '삐리삐리 미니 봇',     emoji: '🤖', desc: '안테나가 반짝이는 동글동글 아기 로봇!' },
+        { step: 3,  name: '터보 바퀴 스카우트',   emoji: '⚙️', desc: '쌩쌩 달리는 탐험 바퀴를 장착했어요!' },
+        { step: 4,  name: '로켓 부스터 봇',       emoji: '🚀', desc: '등에 미니 로켓을 달고 하늘로 점프!' },
+        { step: 5,  name: '레이저 실드 워리어',   emoji: '🛡️', desc: '빛나는 에너지 방패와 빔을 장착했어요!' },
+        { step: 6,  name: '초음속 제트 메카',     emoji: '✈️', desc: '제트 날개를 펼치고 마하 속도로 비행!' },
+        { step: 7,  name: '타이탄 합체 거신',     emoji: '🦾', desc: '황금 장갑으로 합체한 거대 수호 로봇!' },
+        { step: 8,  name: '번개 캐논 가디언',     emoji: '⚡', desc: '우주 번개 포를 쏘는 최강 수호신!' },
+        { step: 9,  name: '스타라이트 우주 기사', emoji: '🌟', desc: '별빛 날개 6개를 펼친 은하수 기사!' },
+        { step: 10, name: '전설의 코스모스 왕',   emoji: '👑', desc: '50칸 완전 정복! 황금 왕관의 우주 챔피언!' },
+      ],
+    },
+  ];
+
+  const CUTE_STICKERS = STICKER_EVO_CHAPTERS[0].stages.map((s) => s.emoji);
+  let lastJustStampedNum = 0;
+
+  function getStickerEvolutionInfo(num) {
+    const n = Math.max(1, Math.min(MAX_STAMPS, Math.floor(Number(num) || 1)));
+    const chapIdx = Math.floor((n - 1) / 10);
+    const stepIdx = (n - 1) % 10;
+    const chapterObj = STICKER_EVO_CHAPTERS[chapIdx] || STICKER_EVO_CHAPTERS[0];
+    const stageObj = chapterObj.stages[stepIdx] || chapterObj.stages[0];
+    return {
+      num: n,
+      chapter: chapterObj.chapter,
+      chapterTitle: chapterObj.title,
+      rangeLabel: chapterObj.rangeLabel,
+      themeColor: chapterObj.themeColor,
+      bgGrad: chapterObj.bgGrad,
+      step: stageObj.step,
+      name: stageObj.name,
+      emoji: stageObj.emoji,
+      desc: stageObj.desc,
+      isFinal: stageObj.step === 10,
+      allStages: chapterObj.stages,
+    };
+  }
+
+  function injectStickerEvolutionCss() {
+    if (document.getElementById('sticker-evo-stamp-css')) return;
+    const style = document.createElement('style');
+    style.id = 'sticker-evo-stamp-css';
+    style.textContent = `
+      @keyframes stickerStampThump {
+        0% { transform: scale(2.1) rotate(-14deg); opacity: 0.2; filter: brightness(1.6); }
+        55% { transform: scale(0.9) rotate(4deg); opacity: 1; filter: brightness(1.2); }
+        80% { transform: scale(1.08) rotate(-2deg); }
+        100% { transform: scale(1) rotate(0deg); filter: brightness(1); }
+      }
+      @keyframes stickerFloatGentle {
+        0%, 100% { transform: translateY(0px); }
+        50% { transform: translateY(-2.5px); }
+      }
+      .sticker-just-stamped {
+        animation: stickerStampThump 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      }
+      .sticker-evo-float {
+        animation: stickerFloatGentle 2.4s ease-in-out infinite;
+      }
+    `;
+    (document.head || document.documentElement).appendChild(style);
+  }
+
+  // 1~10단계 진화 모습이 한눈에 보이는 커스텀 컬러 SVG 도장 아트워크
+  function renderEvolutionStampSvg(num, sizeClass = 'w-9 h-9 sm:w-10 sm:h-10') {
+    const info = getStickerEvolutionInfo(num);
+    const step = info.step;
+    const ch = info.chapter;
+
+    const palettes = {
+      1: { main: '#fbbf24', sub: '#f97316', dark: '#92400e', accent: '#ef4444', aura: '#fde047', eye: '#1e293b' }, // 불꽃 불사조
+      2: { main: '#34d399', sub: '#059669', dark: '#064e3b', accent: '#f43f5e', aura: '#a78bfa', eye: '#1e293b' }, // 우주 드래곤
+      3: { main: '#38bdf8', sub: '#0284c7', dark: '#0c4a6e', accent: '#2dd4bf', aura: '#7dd3fc', eye: '#0f172a' }, // 대양 거북
+      4: { main: '#a3e635', sub: '#16a34a', dark: '#14532d', accent: '#f472b6', aura: '#bef264', eye: '#1e293b' }, // 세계수 정령
+      5: { main: '#60a5fa', sub: '#4f46e5', dark: '#1e1b4b', accent: '#facc15', aura: '#93c5fd', eye: '#0f172a' }, // 코스모스 메카
+    };
+    const p = palettes[ch] || palettes[1];
+    const uid = `st_${num}_${Math.random().toString(36).slice(2, 6)}`;
+
+    // 공통 배경 오라 / 날개 / 왕관 레이어
+    const auraLayer = step >= 7 ? `
+      <circle cx="32" cy="34" r="${step === 10 ? 27 : 23}" fill="url(#aura_${uid})" opacity="${step === 10 ? '0.92' : '0.68'}" />
+      ${step >= 9 ? `<circle cx="32" cy="34" r="26" fill="none" stroke="${p.aura}" stroke-width="1.8" stroke-dasharray="3 3" />` : ''}
+    ` : '';
+
+    const wingsLayer = step >= 5 ? `
+      <path d="M18 35 Q${step >= 8 ? 2 : 6} ${step >= 8 ? 16 : 22} ${step >= 8 ? 10 : 14} 38 Q14 43 21 41 Z" fill="${p.sub}" stroke="${p.dark}" stroke-width="1.4" />
+      <path d="M46 35 Q${step >= 8 ? 62 : 58} ${step >= 8 ? 16 : 22} ${step >= 8 ? 54 : 50} 38 Q50 43 43 41 Z" fill="${p.sub}" stroke="${p.dark}" stroke-width="1.4" />
+      ${step >= 8 ? `
+        <path d="M19 31 Q4 10 15 24 Z" fill="${p.accent}" />
+        <path d="M45 31 Q60 10 49 24 Z" fill="${p.accent}" />
+      ` : ''}
+      ${step >= 9 ? `
+        <path d="M20 42 Q6 46 13 52 Q18 49 22 45 Z" fill="${p.aura}" stroke="${p.dark}" stroke-width="1.1" />
+        <path d="M44 42 Q58 46 51 52 Q46 49 42 45 Z" fill="${p.aura}" stroke="${p.dark}" stroke-width="1.1" />
+      ` : ''}
+    ` : '';
+
+    const crownLayer = step === 10 ? `
+      <polygon points="22,15 25,7 32,12 39,7 42,15" fill="#facc15" stroke="#92400e" stroke-width="1.5" stroke-linejoin="round" />
+      <circle cx="25" cy="7" r="1.6" fill="#ef4444" />
+      <circle cx="32" cy="11" r="1.8" fill="#38bdf8" />
+      <circle cx="39" cy="7" r="1.6" fill="#ef4444" />
+    ` : '';
+
+    const sparklesLayer = step >= 7 ? `
+      <polygon points="11,14 12.5,17 15.5,18.5 12.5,20 11,23 9.5,20 6.5,18.5 9.5,17" fill="#fef08a" />
+      <polygon points="53,13 54.2,15.5 56.8,16.8 54.2,18 53,20.5 51.8,18 49.2,16.8 51.8,15.5" fill="#fef08a" />
+    ` : '';
+
+    let coreCreature = '';
+    if (step === 1) {
+      // 1단계: 신비한 알 / 씨앗 / 에너지 코어
+      coreCreature = `
+        <ellipse cx="32" cy="36" rx="15" ry="19" fill="url(#body_${uid})" stroke="${p.dark}" stroke-width="2" />
+        <path d="M21 33 L27 37 L32 32 L37 37 L43 33" fill="none" stroke="${p.accent}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+        <circle cx="27" cy="26" r="2.3" fill="#ffffff" opacity="0.75" />
+        <circle cx="37" cy="43" r="2.6" fill="${p.sub}" opacity="0.55" />
+        <polygon points="46,16 47.5,19 50.5,20.5 47.5,22 46,25 44.5,22 41.5,20.5 44.5,19" fill="#facc15" />
+      `;
+    } else if (step === 2) {
+      // 2단계: 알 껍질을 깨고 얼굴 내민 아기 모습!
+      coreCreature = `
+        <circle cx="32" cy="31" r="13" fill="url(#body_${uid})" stroke="${p.dark}" stroke-width="1.8" />
+        <circle cx="27.5" cy="29" r="2.1" fill="${p.eye}" />
+        <circle cx="36.5" cy="29" r="2.1" fill="${p.eye}" />
+        <circle cx="28.1" cy="28.3" r="0.7" fill="#ffffff" />
+        <circle cx="37.1" cy="28.3" r="0.7" fill="#ffffff" />
+        <ellipse cx="24.5" cy="32.5" rx="2.2" ry="1.3" fill="#fb7185" opacity="0.75" />
+        <ellipse cx="39.5" cy="32.5" rx="2.2" ry="1.3" fill="#fb7185" opacity="0.75" />
+        <polygon points="32,31 29.5,34.5 34.5,34.5" fill="${p.accent}" />
+        <!-- 깨진 알껍질 하단 -->
+        <path d="M17 37 L22 33 L27 38 L32 33 L37 38 L42 33 L47 37 Q46 53 32 53 Q18 53 17 37 Z" fill="#fffbeb" stroke="${p.dark}" stroke-width="1.8" stroke-linejoin="round" />
+      `;
+    } else if (step === 3) {
+      // 3단계: 앙증맞은 아기 풀바디
+      coreCreature = `
+        <ellipse cx="32" cy="41" rx="12" ry="11" fill="url(#body_${uid})" stroke="${p.dark}" stroke-width="1.8" />
+        <circle cx="32" cy="27" r="11" fill="url(#body_${uid})" stroke="${p.dark}" stroke-width="1.8" />
+        <path d="M29 16 Q32 11 35 16" fill="none" stroke="${p.accent}" stroke-width="2.5" stroke-linecap="round" />
+        <circle cx="28" cy="26" r="2" fill="${p.eye}" />
+        <circle cx="36" cy="26" r="2" fill="${p.eye}" />
+        <circle cx="28.6" cy="25.3" r="0.7" fill="#ffffff" />
+        <circle cx="36.6" cy="25.3" r="0.7" fill="#ffffff" />
+        <polygon points="32,28 29.5,31 34.5,31" fill="${p.accent}" />
+        <path d="M25 51 L23 55 M39 51 L41 55" stroke="${p.sub}" stroke-width="2.5" stroke-linecap="round" />
+      `;
+    } else if (step === 4) {
+      // 4단계: 벼슬/뿔/새싹/부스터 성장체
+      coreCreature = `
+        <ellipse cx="32" cy="41" rx="13.5" ry="12" fill="url(#body_${uid})" stroke="${p.dark}" stroke-width="1.8" />
+        <circle cx="32" cy="26" r="11.5" fill="url(#body_${uid})" stroke="${p.dark}" stroke-width="1.8" />
+        <polygon points="26,17 28,10 32,15 36,10 38,17" fill="${p.accent}" stroke="${p.dark}" stroke-width="1.2" />
+        <circle cx="27.5" cy="25" r="2.2" fill="${p.eye}" />
+        <circle cx="36.5" cy="25" r="2.2" fill="${p.eye}" />
+        <polygon points="32,27 29,31 35,31" fill="${p.accent}" />
+        <ellipse cx="32" cy="42" rx="7" ry="6" fill="#ffffff" opacity="0.45" />
+      `;
+    } else if (step <= 6) {
+      // 5~6단계: 날개/무장 진화 전사
+      coreCreature = `
+        <ellipse cx="32" cy="40" rx="13" ry="13" fill="url(#body_${uid})" stroke="${p.dark}" stroke-width="1.8" />
+        <circle cx="32" cy="25" r="11" fill="url(#body_${uid})" stroke="${p.dark}" stroke-width="1.8" />
+        <polygon points="24,18 22,9 30,15 32,9 34,15 42,9 40,18" fill="${p.accent}" stroke="${p.dark}" stroke-width="1.3" />
+        <path d="M25 24 L30 26 M39 24 L34 26" stroke="${p.eye}" stroke-width="2" stroke-linecap="round" />
+        <circle cx="27.5" cy="26.5" r="1.9" fill="${p.eye}" />
+        <circle cx="36.5" cy="26.5" r="1.9" fill="${p.eye}" />
+        <polygon points="32,27.5 29,31.5 35,31.5" fill="#facc15" stroke="${p.dark}" stroke-width="1" />
+        <path d="M26 39 L32 44 L38 39" fill="none" stroke="${p.aura}" stroke-width="2.2" stroke-linecap="round" />
+      `;
+    } else if (step <= 9) {
+      // 7~9단계: 신수 / 초진화 수호자
+      coreCreature = `
+        <path d="M24 52 L20 58 L28 54 L32 59 L36 54 L44 58 L40 52 Z" fill="${p.accent}" />
+        <ellipse cx="32" cy="40" rx="13.5" ry="13.5" fill="url(#body_${uid})" stroke="${p.dark}" stroke-width="1.9" />
+        <circle cx="32" cy="25" r="11.2" fill="url(#body_${uid})" stroke="${p.dark}" stroke-width="1.9" />
+        <polygon points="22,19 19,8 28,15 32,7 36,15 45,8 42,19" fill="${p.aura}" stroke="${p.dark}" stroke-width="1.4" />
+        <circle cx="27.5" cy="25.5" r="2.2" fill="${step >= 8 ? '#fef08a' : p.eye}" stroke="${p.dark}" stroke-width="0.9" />
+        <circle cx="36.5" cy="25.5" r="2.2" fill="${step >= 8 ? '#fef08a' : p.eye}" stroke="${p.dark}" stroke-width="0.9" />
+        <polygon points="32,27 28.5,31.5 35.5,31.5" fill="${p.accent}" />
+        <polygon points="32,35 28,40 32,45 36,40" fill="${p.aura}" stroke="${p.dark}" stroke-width="1.1" />
+      `;
+    } else {
+      // 10단계: 최종 진화 왕 (👑)
+      coreCreature = `
+        <path d="M22 52 L17 59 L27 54 L32 60 L37 54 L47 59 L42 52 Z" fill="${p.accent}" stroke="${p.dark}" stroke-width="1.1" />
+        <ellipse cx="32" cy="41" rx="14" ry="13.5" fill="url(#body_${uid})" stroke="${p.dark}" stroke-width="2" />
+        <circle cx="32" cy="26" r="11.2" fill="url(#body_${uid})" stroke="${p.dark}" stroke-width="2" />
+        <circle cx="27.5" cy="26" r="2.2" fill="#fef08a" stroke="${p.dark}" stroke-width="1" />
+        <circle cx="36.5" cy="26" r="2.2" fill="#fef08a" stroke="${p.dark}" stroke-width="1" />
+        <polygon points="32,27.5 28.5,32 35.5,32" fill="${p.accent}" />
+        <polygon points="32,35 27,40.5 32,46 37,40.5" fill="#fef08a" stroke="${p.dark}" stroke-width="1.2" />
+      `;
+    }
+
+    return `
+      <svg viewBox="0 0 64 64" class="${sizeClass} shrink-0 drop-shadow-xs" aria-label="${escapeHtmlSafe(info.name)}">
+        <defs>
+          <radialGradient id="body_${uid}" cx="35%" cy="30%" r="70%">
+            <stop offset="0%" stop-color="#ffffff" stop-opacity="0.65" />
+            <stop offset="45%" stop-color="${p.main}" />
+            <stop offset="100%" stop-color="${p.sub}" />
+          </radialGradient>
+          <radialGradient id="aura_${uid}" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="${p.aura}" stop-opacity="0.95" />
+            <stop offset="70%" stop-color="${p.main}" stop-opacity="0.35" />
+            <stop offset="100%" stop-color="${p.sub}" stop-opacity="0" />
+          </radialGradient>
+        </defs>
+        ${auraLayer}
+        ${wingsLayer}
+        ${coreCreature}
+        ${crownLayer}
+        ${sparklesLayer}
+      </svg>
+    `;
+  }
+
   let boardHistoryTab = 'daily';
   const SEEN_GIFTS_STORAGE_KEY = 'seojin_seen_parent_gifts_v1';
 
@@ -85,17 +388,20 @@
     const ex = ensureExamBoardState();
     if (ex.stamps >= MAX_STAMPS) return false;
     const nextNum = ex.stamps + 1;
-    const icon = nextNum % 10 === 0 ? '👑' : CUTE_STICKERS[(nextNum - 1) % CUTE_STICKERS.length];
+    const evo = getStickerEvolutionInfo(nextNum);
     const cleanComment = String(comment || '').trim() || (source === '시험 달성' ? `${ex.passScore}점 이상 시험 통과 칭찬!` : '오늘도 열심히 공부한 칭찬 스티커!');
     const nowTs = Date.now();
 
     ex.stamps = nextNum;
     ex.stampsUpdatedAt = nowTs;
     ex.lastStickerAction = 'add';
+    lastJustStampedNum = nextNum;
     ex.stickerLogs = ex.stickerLogs.filter((item) => item.num !== nextNum);
     ex.stickerLogs.push({
       num: nextNum,
-      icon,
+      icon: evo.emoji,
+      evoName: evo.name,
+      evoStep: evo.step,
       comment: cleanComment,
       source,
       date: getTodayStrSafe(),
@@ -134,12 +440,22 @@
 
   function getStickerLogByNum(num) {
     const ex = ensureExamBoardState();
+    const evo = getStickerEvolutionInfo(num);
     const found = ex.stickerLogs.find((item) => item.num === num);
-    if (found) return found;
+    if (found) {
+      return {
+        ...found,
+        icon: evo.emoji,
+        evoName: evo.name,
+        evoStep: evo.step,
+      };
+    }
     if (ex.stamps >= num) {
       return {
         num,
-        icon: num % 10 === 0 ? '👑' : CUTE_STICKERS[(num - 1) % CUTE_STICKERS.length],
+        icon: evo.emoji,
+        evoName: evo.name,
+        evoStep: evo.step,
         comment: '칭찬 스티커 획득!',
         source: '칭찬 스티커',
         date: '',
@@ -470,7 +786,8 @@
       return;
     }
     const nextNum = ex.stamps + 1;
-    const defaultIcon = nextNum % 10 === 0 ? '👑' : CUTE_STICKERS[(nextNum - 1) % CUTE_STICKERS.length];
+    const evo = getStickerEvolutionInfo(nextNum);
+    const defaultIcon = evo.emoji;
 
     const showStickerGiveDialog = () => {
       if (typeof openModal !== 'function') return;
@@ -484,10 +801,16 @@
 
       openModal(`
         <div class="text-center">
-          <div class="text-6xl mb-2">${defaultIcon}</div>
+          <div class="inline-block px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-extrabold mb-2">
+            ${escapeHtmlSafe(evo.chapterTitle)} · ${evo.step}단계 진화!
+          </div>
+          <div class="flex justify-center mb-1 sticker-evo-float">
+            ${renderEvolutionStampSvg(nextNum, 'w-24 h-24')}
+          </div>
+          <div class="text-sm font-extrabold text-amber-700 mb-1">✨ ${escapeHtmlSafe(evo.name)}</div>
           <h3 class="text-2xl font-extrabold text-slate-800 mb-1">${nextNum}번째 칭찬스티커 붙여주기</h3>
           <p class="text-sm font-bold text-slate-500 mb-4">
-            시험 외 일상·학습 칭찬에도 스티커를 줄 수 있어요! 어떤 일로 스티커를 주는지 코멘트를 남겨 주세요.
+            ${escapeHtmlSafe(evo.desc)} 어떤 칭찬으로 도장을 찍어줄까요?
           </p>
 
           <div class="flex flex-wrap justify-center gap-1.5 mb-3">
@@ -549,11 +872,12 @@
       at: nowTs,
     };
     if (window.SeojinVault && typeof window.SeojinVault.pushNote === 'function') {
+      const evoInfo = getStickerEvolutionInfo(ex.stamps);
       window.SeojinVault.pushNote({
         id: giftId,
         type: 'sticker',
-        icon: latest ? latest.icon : '🌟',
-        title: `${ex.stamps}번째 칭찬스티커가 도착했어요!`,
+        icon: latest ? latest.icon : evoInfo.emoji,
+        title: `${ex.stamps}번째 칭찬스티커 [${evoInfo.step}단계 · ${evoInfo.name}] 도착!`,
         message: trimmed,
         from: '부모님 칭찬스티커',
         date: getTodayStrSafe(),
@@ -595,15 +919,24 @@
     const targetNum = Number(num);
     const filled = ex.stamps >= targetNum;
     const log = getStickerLogByNum(targetNum);
+    const evo = getStickerEvolutionInfo(targetNum);
     if (typeof openModal !== 'function') return;
 
     if (!filled) {
       openModal(`
         <div class="text-center py-2">
-          <div class="text-5xl mb-3">🤍</div>
-          <h3 class="text-xl font-extrabold text-slate-800 mb-2">${targetNum}번째 스티커 칸 (빈칸)</h3>
+          <div class="inline-block px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-extrabold mb-3">
+            ${escapeHtmlSafe(evo.chapterTitle)} · ${evo.step}단계 진화 예정
+          </div>
+          <div class="mx-auto w-20 h-20 rounded-3xl bg-slate-100 border-2 border-dashed border-amber-400 flex flex-col items-center justify-center mb-3">
+            <span class="text-3xl font-extrabold text-amber-600">${evo.step === 10 ? '👑' : '❓'}</span>
+            <span class="text-[10px] font-extrabold text-slate-500 mt-0.5">${evo.step}단계</span>
+          </div>
+          <h3 class="text-xl font-extrabold text-slate-800 mb-2">${targetNum}번째 스티커 칸 (아직 잠겨 있어요!)</h3>
           <p class="text-sm font-bold text-slate-500 mb-5">
-            데일리 시험에서 <b>${ex.passScore}점 이상</b>을 받거나 부모님이 칭찬스티커를 주시면 이 칸에 귀여운 스티커와 칭찬 코멘트가 남아요!
+            ${evo.step === 10
+              ? '이 칸에 도장을 찍으면 <b>10단계 최종 진화 왕(👑)</b>의 모습이 공개돼요!'
+              : `이 칸에 도장을 찍으면 <b>${evo.step}단계 진화 모습</b>이 짜잔 하고 나타나요!`}
           </p>
           <button type="button" onclick="closeModal()" class="px-6 py-2.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 font-extrabold cursor-pointer">닫기</button>
         </div>
@@ -614,8 +947,15 @@
     const editInpId = `edit-sticker-comment-${targetNum}-${Date.now()}`;
     openModal(`
       <div class="text-center">
-        <div class="text-6xl mb-2">${log.icon}</div>
-        <h3 class="text-2xl font-extrabold text-slate-800 mb-1">${targetNum}번째 칭찬스티커</h3>
+        <div class="inline-block px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-extrabold mb-2">
+          ${escapeHtmlSafe(evo.chapterTitle)} · ${evo.step}단계 진화
+        </div>
+        <div class="flex justify-center mb-1 sticker-evo-float">
+          ${renderEvolutionStampSvg(targetNum, 'w-24 h-24')}
+        </div>
+        <div class="text-base font-extrabold text-amber-700 mb-0.5">✨ ${escapeHtmlSafe(evo.name)}</div>
+        <p class="text-xs font-bold text-slate-500 mb-2">${escapeHtmlSafe(evo.desc)}</p>
+        <h3 class="text-xl font-extrabold text-slate-800 mb-1">${targetNum}번째 칭찬스티커</h3>
         <div class="text-xs font-extrabold text-amber-700 mb-4">
           ${escapeHtmlSafe(log.source || '칭찬')} ${log.date ? `· ${escapeHtmlSafe(log.date)}` : ''}
         </div>
@@ -663,9 +1003,12 @@
           existing.comment = trimmed;
           existing.updatedAt = nowTs;
         } else {
+          const evoInfo = getStickerEvolutionInfo(targetNum);
           ex.stickerLogs.push({
             num: targetNum,
-            icon: targetNum % 10 === 0 ? '👑' : CUTE_STICKERS[(targetNum - 1) % CUTE_STICKERS.length],
+            icon: evoInfo.emoji,
+            evoName: evoInfo.name,
+            evoStep: evoInfo.step,
             comment: trimmed,
             source: '칭찬 스티커',
             date: getTodayStrSafe(),
@@ -1098,9 +1441,17 @@
   }
 
   function renderStickerBoardView(root) {
+    injectStickerEvolutionCss();
     const ex = ensureExamBoardState();
     const stampPct = Math.min(100, Math.round((ex.stamps / MAX_STAMPS) * 100));
     const recentLogs = [...ex.stickerLogs].sort((a, b) => b.num - a.num);
+
+    // 현재 도전 중인 10단계 진화 라인 계산
+    const activeNum = Math.min(MAX_STAMPS, Math.max(1, ex.stamps + 1));
+    const activeChapter = getStickerEvolutionInfo(activeNum);
+    const curPartner = ex.stamps > 0 ? getStickerEvolutionInfo(ex.stamps) : null;
+    const justStamped = lastJustStampedNum;
+    lastJustStampedNum = 0;
 
     root.innerHTML = `
       <section class="space-y-6 max-w-4xl mx-auto">
@@ -1108,11 +1459,11 @@
           <div class="flex items-start justify-between flex-wrap gap-3 mb-5">
             <div>
               <span class="inline-block px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-extrabold mb-2">
-                시험 통과(${ex.passScore}점↑) + 부모님 칭찬 보너스 · 스티커별 사유 코멘트 기록
+                10개마다 1단계→10단계(👑) 진화! · 시험 통과(${ex.passScore}점↑) + 부모님 칭찬 보너스
               </span>
-              <h2 class="text-3xl font-extrabold text-slate-800">🌟 50칸 칭찬스티커 보드 (${ex.stamps} / ${MAX_STAMPS}개)</h2>
+              <h2 class="text-3xl font-extrabold text-slate-800">🌟 50칸 진화 칭찬스티커 보드 (${ex.stamps} / ${MAX_STAMPS}개)</h2>
               <p class="text-sm font-bold text-slate-500 mt-1">
-                스티커를 누르면 <b>어떤 칭찬으로 받은 스티커인지 코멘트</b>를 보고 수정할 수 있어요!
+                도장을 찍을 때마다 알에서 아기 → 전사 → <b>10단계 전설의 왕(👑)</b>으로 멋지게 진화해요!
               </p>
             </div>
             <div class="flex items-center gap-2 flex-wrap">
@@ -1135,6 +1486,49 @@
             </div>
           </div>
 
+          <!-- 현재 진화 도감 10단계 미리보기 바 -->
+          <div class="mb-5 p-4 rounded-2xl bg-gradient-to-r ${activeChapter.bgGrad} border-2 border-amber-300/90">
+            <div class="flex items-center justify-between flex-wrap gap-2 mb-3">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="px-2.5 py-1 rounded-full bg-amber-500 text-white text-xs font-extrabold">
+                  🧬 ${escapeHtmlSafe(activeChapter.rangeLabel)} 진화 도감
+                </span>
+                <span class="text-sm font-extrabold text-slate-800">${escapeHtmlSafe(activeChapter.chapterTitle)}</span>
+              </div>
+              <span class="text-xs font-extrabold text-amber-900">
+                ${curPartner
+                  ? `현재 파트너: <b>${escapeHtmlSafe(curPartner.name)}</b> (${curPartner.step}단계)`
+                  : '첫 도장을 찍으면 1단계 알이 등장해요!'}
+              </span>
+            </div>
+
+            <div class="grid grid-cols-5 sm:grid-cols-10 gap-1.5 text-center">
+              ${activeChapter.allStages.map((st, idx) => {
+                const slotNum = (activeChapter.chapter - 1) * 10 + (idx + 1);
+                const unlocked = ex.stamps >= slotNum;
+                const isNext = ex.stamps + 1 === slotNum;
+                return `
+                  <button type="button" onclick="openStickerDetailModal(${slotNum})"
+                    title="${unlocked ? `${st.step}단계: ${escapeHtmlSafe(st.name)}` : `${st.step}단계 미공개`}"
+                    class="p-1.5 rounded-xl border flex flex-col items-center justify-center transition cursor-pointer ${
+                      unlocked
+                        ? 'bg-white border-amber-400 shadow-xs hover:scale-105'
+                        : isNext
+                          ? 'bg-amber-200/70 border-dashed border-orange-500 animate-pulse'
+                          : 'bg-white/60 border-dashed border-slate-300 opacity-75'
+                    }">
+                    ${unlocked
+                      ? renderEvolutionStampSvg(slotNum, 'w-8 h-8')
+                      : `<div class="w-8 h-8 flex items-center justify-center text-base font-extrabold ${isNext ? 'text-orange-600' : 'text-slate-400'}">${st.step === 10 ? '👑' : '❓'}</div>`}
+                    <span class="text-[10px] font-extrabold mt-0.5 leading-tight truncate w-full ${unlocked ? 'text-slate-800' : 'text-slate-500'}">
+                      ${unlocked ? `${st.step}단계` : (isNext ? '다음!' : `${st.step}단계`)}
+                    </span>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          </div>
+
           <div class="mb-5">
             <div class="flex items-center justify-between text-xs font-extrabold text-amber-800 mb-1.5">
               <span>50칸 칭찬스티커 완성도</span>
@@ -1152,10 +1546,12 @@
                 const filled = ex.stamps >= num;
                 const isMilestone = num % 10 === 0;
                 const log = getStickerLogByNum(num);
+                const evo = getStickerEvolutionInfo(num);
+                const isNewStamp = justStamped === num;
                 return `
                   <button type="button" onclick="openStickerDetailModal(${num})"
-                    title="${filled ? `${num}번: ${escapeHtmlSafe(log.comment)}` : `${num}번 빈칸`}"
-                    class="aspect-square rounded-2xl border-2 flex flex-col items-center justify-center transition cursor-pointer ${
+                    title="${filled ? `#${num} [${evo.step}단계 ${escapeHtmlSafe(evo.name)}]: ${escapeHtmlSafe(log.comment)}` : `#${num} (${evo.step}단계 진화 칸)`}"
+                    class="aspect-square rounded-2xl border-2 p-1 flex flex-col items-center justify-center transition cursor-pointer ${isNewStamp ? 'sticker-just-stamped' : ''} ${
                       filled
                         ? (isMilestone
                             ? 'bg-gradient-to-br from-pink-400 via-amber-300 to-yellow-200 border-pink-400 text-slate-900 shadow-md scale-105'
@@ -1164,8 +1560,11 @@
                             ? 'bg-amber-100/70 border-dashed border-amber-500 text-amber-700'
                             : 'bg-white/80 border-dashed border-amber-300 text-amber-400')
                     }">
-                    <span class="${filled ? 'text-2xl' : 'text-sm font-extrabold'} leading-none">${filled ? log.icon : num}</span>
-                    <span class="text-[10px] font-extrabold mt-0.5 ${filled ? 'text-amber-800' : ''}">${filled ? `#${num}` : (isMilestone ? '★' : '')}</span>
+                    ${filled
+                      ? `${renderEvolutionStampSvg(num, 'w-8 h-8 sm:w-9 sm:h-9')}
+                         <span class="text-[9px] font-extrabold mt-0.5 leading-none ${isMilestone ? 'text-slate-900' : 'text-amber-800'}">#${num}·${evo.step}단</span>`
+                      : `<span class="text-sm font-extrabold leading-none">${num}</span>
+                         <span class="text-[9px] font-extrabold mt-0.5 leading-none">${isMilestone ? '👑왕' : `${evo.step}단`}</span>`}
                   </button>
                 `;
               }).join('')}
@@ -1173,28 +1572,32 @@
           </div>
 
           <div>
-            <h3 class="text-lg font-extrabold text-slate-800 mb-3">💬 칭찬스티커 코멘트 기록 (${recentLogs.length}개)</h3>
+            <h3 class="text-lg font-extrabold text-slate-800 mb-3">💬 칭찬스티커 진화 & 코멘트 기록 (${recentLogs.length}개)</h3>
             ${recentLogs.length === 0 ? `
               <div class="p-6 rounded-2xl bg-slate-50 border border-dashed border-slate-200 text-center text-sm font-bold text-slate-400">
-                아직 찍힌 칭찬스티커 코멘트가 없어요. 시험을 통과하거나 [칭찬스티커 찍어주기]로 첫 스티커를 남겨 보세요!
+                아직 찍힌 칭찬스티커 코멘트가 없어요. 시험을 통과하거나 [칭찬스티커 찍어주기]로 첫 알을 부화시켜 보세요!
               </div>
             ` : `
               <div class="space-y-2 max-h-80 overflow-y-auto pr-1">
-                ${recentLogs.map((item) => `
-                  <button type="button" onclick="openStickerDetailModal(${item.num})"
-                    class="w-full text-left px-4 py-3 rounded-2xl bg-amber-50/60 hover:bg-amber-100/70 border border-amber-200 transition cursor-pointer flex items-center justify-between gap-3">
-                    <div class="flex items-center gap-3 min-w-0">
-                      <span class="text-2xl shrink-0">${item.icon}</span>
-                      <div class="min-w-0">
-                        <div class="text-xs font-extrabold text-amber-800">
-                          #${item.num} 스티커 · ${escapeHtmlSafe(item.source || '칭찬')} ${item.date ? `(${escapeHtmlSafe(item.date)})` : ''}
+                ${recentLogs.map((item) => {
+                  const evo = getStickerEvolutionInfo(item.num);
+                  return `
+                    <button type="button" onclick="openStickerDetailModal(${item.num})"
+                      class="w-full text-left px-4 py-3 rounded-2xl bg-amber-50/60 hover:bg-amber-100/70 border border-amber-200 transition cursor-pointer flex items-center justify-between gap-3">
+                      <div class="flex items-center gap-3 min-w-0">
+                        ${renderEvolutionStampSvg(item.num, 'w-10 h-10')}
+                        <div class="min-w-0">
+                          <div class="text-xs font-extrabold text-amber-800 flex items-center gap-1.5 flex-wrap">
+                            <span>#${item.num} · ${evo.step}단계 [${escapeHtmlSafe(evo.name)}]</span>
+                            <span class="opacity-75">· ${escapeHtmlSafe(item.source || '칭찬')} ${item.date ? `(${escapeHtmlSafe(item.date)})` : ''}</span>
+                          </div>
+                          <div class="text-sm font-extrabold text-slate-800 truncate mt-0.5">${escapeHtmlSafe(item.comment)}</div>
                         </div>
-                        <div class="text-sm font-extrabold text-slate-800 truncate">${escapeHtmlSafe(item.comment)}</div>
                       </div>
-                    </div>
-                    <span class="text-xs font-extrabold text-amber-700 shrink-0">✏️ 수정/보기</span>
-                  </button>
-                `).join('')}
+                      <span class="text-xs font-extrabold text-amber-700 shrink-0">✏️ 수정/보기</span>
+                    </button>
+                  `;
+                }).join('')}
               </div>
             `}
           </div>
@@ -1419,14 +1822,19 @@
     }
 
     if (gift.type === 'sticker') {
+      const giftNum = Number(gift.num || ex.stamps || 1);
+      const giftEvo = getStickerEvolutionInfo(giftNum);
       openModal(`
         <div class="text-center py-3">
-          <div class="inline-block px-3.5 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-extrabold mb-3">
-            💌 부모님으로부터 반짝이는 칭찬 도착!
+          <div class="inline-block px-3.5 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-extrabold mb-2">
+            💌 부모님으로부터 반짝이는 칭찬 도착! · ${giftEvo.step}단계 진화!
           </div>
-          <div class="text-7xl mb-3 animate-bounce">${escapeHtmlSafe(gift.icon || '🌟')}</div>
+          <div class="flex justify-center mb-1 animate-bounce">
+            ${renderEvolutionStampSvg(giftNum, 'w-24 h-24')}
+          </div>
+          <div class="text-base font-extrabold text-amber-700 mb-1">✨ ${escapeHtmlSafe(giftEvo.name)}</div>
           <h3 class="text-2xl font-extrabold text-slate-800 mb-2">
-            ${Number(gift.num || ex.stamps)}번째 칭찬스티커를 받았어요!
+            ${giftNum}번째 칭찬스티커를 받았어요!
           </h3>
           <div class="max-w-md mx-auto my-4 p-4 rounded-2xl bg-gradient-to-br from-amber-50 to-pink-50 border-2 border-amber-300 text-base font-extrabold text-slate-800">
             💬 "${escapeHtmlSafe(gift.comment || '오늘도 정말 잘했어요!')}"
