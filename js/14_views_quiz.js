@@ -125,6 +125,269 @@
       return `<img src="${url}" alt="국기 문제" class="${className} object-cover" />`;
     }
 
+    // =========================================================================
+    // 구글맵 해설 연동 (세계 국기 · 오늘의 세계 탐험 · 오늘의 역사 · 초등 한국사 · 장소 뉴스)
+    // =========================================================================
+    const HISTORIC_PLACE_MAP_RULES = [
+      { re: /훈민정음\s*해례본|광흥사/, query: '경상북도 안동시 광흥사', title: '안동 광흥사 (훈민정음 해례본 발견지)', zoom: 12 },
+      { re: /훈민정음|집현전|경복궁|세종대왕/, query: '서울특별시 종로구 경복궁', title: '서울 경복궁 (조선의 법궁 · 훈민정음 창제)', zoom: 14 },
+      { re: /창덕궁|비원/, query: '서울특별시 종로구 창덕궁', title: '서울 창덕궁', zoom: 14 },
+      { re: /덕수궁|대한제국/, query: '서울특별시 중구 덕수궁', title: '서울 덕수궁', zoom: 14 },
+      { re: /수원\s*화성|정조|화성\s*행궁/, query: '경기도 수원시 수원화성', title: '수원 화성', zoom: 13 },
+      { re: /불국사/, query: '경상북도 경주시 불국사', title: '경주 불국사', zoom: 14 },
+      { re: /석굴암/, query: '경상북도 경주시 석굴암', title: '경주 석굴암', zoom: 14 },
+      { re: /첨성대|선덕여왕/, query: '경상북도 경주시 첨성대', title: '경주 첨성대', zoom: 14 },
+      { re: /황룡사|천마총|대릉원|문무대왕릉/, query: '경상북도 경주시 대릉원', title: '경주 신라 왕경 유적', zoom: 13 },
+      { re: /한산도|거북선|이순신|통제영/, query: '경상남도 통영시 한산도', title: '통영 한산도 (한산도 대첩)', zoom: 11 },
+      { re: /명량|울돌목/, query: '전라남도 해남군 울돌목', title: '해남 울돌목 (명량 대첩)', zoom: 12 },
+      { re: /노량/, query: '경상남도 남해군 노량해협', title: '남해 노량해협', zoom: 12 },
+      { re: /남한산성|병자호란/, query: '경기도 광주시 남한산성', title: '남한산성', zoom: 13 },
+      { re: /행주산성|권율/, query: '경기도 고양시 행주산성', title: '고양 행주산성', zoom: 13 },
+      { re: /강화도|팔만대장경|고려\s*수도|병인양요|신미양요|강화도\s*조약/, query: '인천광역시 강화군 강화도', title: '인천 강화도', zoom: 11 },
+      { re: /해인사/, query: '경상남도 합천군 해인사', title: '합천 해인사 (팔만대장경)', zoom: 13 },
+      { re: /직지|고인쇄/, query: '충청북도 청주시 청주고인쇄박물관', title: '청주 고인쇄박물관 (직지)', zoom: 13 },
+      { re: /서대문\s*형무소|유관순/, query: '서울특별시 서대문구 서대문형무소역사관', title: '서대문형무소역사관', zoom: 14 },
+      { re: /독립기념관/, query: '충청남도 천안시 독립기념관', title: '천안 독립기념관', zoom: 13 },
+      { re: /안중근|하얼빈/, query: '하얼빈역', title: '하얼빈역', zoom: 12 },
+      { re: /윤봉길|상하이|홍커우|임시정부/, query: '상하이 대한민국 임시정부 청사', title: '상하이 대한민국 임시정부 유적', zoom: 12 },
+      { re: /독도|안용복|이사부/, query: '독도', title: '대한민국 독도', zoom: 13 },
+      { re: /울릉도|우산국/, query: '경상북도 울릉군 울릉도', title: '경상북도 울릉도', zoom: 11 },
+      { re: /고인돌/, query: '전북특별자치도 고창군 고창고인돌유적', title: '고창 고인돌 유적', zoom: 13 },
+      { re: /미륵사|익산/, query: '전북특별자치도 익산시 미륵사지', title: '익산 미륵사지', zoom: 13 },
+      { re: /무령왕릉|웅진|공주/, query: '충청남도 공주시 무령왕릉', title: '충남 공주 (백제 웅진)', zoom: 12 },
+      { re: /부여|사비|백제금동대향로|낙화암/, query: '충청남도 부여군 부소산성', title: '충남 부여 (백제 사비)', zoom: 12 },
+      { re: /동학|전주|한옥마을|경기전/, query: '전북특별자치도 전주시 전주한옥마을', title: '전북 전주', zoom: 12 },
+      { re: /진주성|논개/, query: '경상남도 진주시 진주성', title: '진주성', zoom: 13 },
+      { re: /백두산|단군|고조선/, query: '백두산', title: '백두산', zoom: 10 },
+      { re: /한라산|탐라|제주/, query: '제주특별자치도 한라산', title: '제주도 · 한라산', zoom: 10 },
+      { re: /평양|고구려|을지문덕|광개토/, query: '평양', title: '평양 (고구려의 수도)', zoom: 10 },
+      { re: /개성|고려|왕건|선죽교|정몽주/, query: '개성', title: '개성 (고려의 수도)', zoom: 11 },
+      { re: /경주|신라|김유신|화랑/, query: '경상북도 경주시', title: '경상북도 경주시 (신라의 수도)', zoom: 11 },
+      { re: /나로우주센터|누리호/, query: '전라남도 고흥군 나로우주센터', title: '고흥 나로우주센터', zoom: 12 },
+      { re: /세종과학기지|남극/, query: 'King Sejong Station Antarctica', title: '남극 세종과학기지', zoom: 8 },
+      { re: /장보고과학기지/, query: 'Jang Bogo Station Antarctica', title: '남극 장보고과학기지', zoom: 8 },
+      { re: /한강|위례성|몽촌토성|풍납토성/, query: '서울특별시 송파구 올림픽공원 몽촌토성', title: '서울 한강 유역 (백제 초기 도읍)', zoom: 12 },
+      { re: /서울|한양/, query: '서울특별시', title: '서울특별시 (조선의 수도 한양)', zoom: 11 },
+    ];
+
+    function findCountryMetaByCodeOrName(code, nameHint = '') {
+      const pool = typeof getCountriesPool === 'function'
+        ? getCountriesPool()
+        : (Array.isArray(window.COUNTRIES_DATA) ? window.COUNTRIES_DATA : []);
+      const cCode = String(code || '').trim().toLowerCase();
+      if (cCode) {
+        const byCode = pool.find((c) => String(c.code || '').trim().toLowerCase() === cCode);
+        if (byCode) return byCode;
+      }
+      const cleanHint = String(nameHint || '').replace(/\(.*?\)/g, '').trim();
+      if (cleanHint) {
+        const exact = pool.find((c) => String(c.name || '').trim() === cleanHint);
+        if (exact) return exact;
+        const partial = pool.find((c) => cleanHint.includes(String(c.name || '').trim()) && String(c.name || '').trim().length >= 2);
+        if (partial) return partial;
+      }
+      return null;
+    }
+
+    function resolveQuizMapInfo(q) {
+      if (!q || typeof q !== 'object') return null;
+
+      // 1) 세계 국기 문제 (flagCode)
+      if (q.flagCode) {
+        const answerName = Array.isArray(q.choices) && typeof q.answer === 'number' ? q.choices[q.answer] : (q.correctAnswer || '');
+        const meta = findCountryMetaByCodeOrName(q.flagCode, answerName);
+        const countryName = meta?.name || String(answerName || q.flagCode).trim();
+        const capital = meta?.capital ? String(meta.capital).trim() : '';
+        const region = meta?.region ? String(meta.region).trim() : '';
+        const subParts = [
+          region ? `대륙: ${region}` : '',
+          capital ? `수도: ${capital}` : '',
+        ].filter(Boolean);
+        return {
+          badge: '🗺️ 세계 국기 위치 지도',
+          title: countryName,
+          subtitle: subParts.join(' · ') || '구글맵으로 나라의 위치와 주변 바다·이웃 나라를 살펴보세요!',
+          query: countryName,
+          capitalQuery: capital ? `${capital}, ${countryName}` : '',
+          zoom: 4,
+          flagCode: q.flagCode,
+        };
+      }
+
+      // 2) 명시적 mapQuery가 지정된 문항
+      if (q.mapQuery && String(q.mapQuery).trim()) {
+        const mq = String(q.mapQuery).trim();
+        return {
+          badge: q.dailyModule === 'world' ? '🌍 오늘의 세계 탐험 지도' : (q.dailyModule === 'history' ? '🏛️ 오늘의 역사 현장 지도' : '📍 관련 장소 구글맵'),
+          title: mq,
+          subtitle: '정답 해설과 함께 실제 위치를 구글맵으로 확인해 보세요!',
+          query: mq,
+          capitalQuery: '',
+          zoom: q.dailyModule === 'world' ? 4 : 11,
+          flagCode: null,
+        };
+      }
+
+      // 3) 오늘의 세계 탐험 (dailyModule === 'world')
+      if (q.dailyModule === 'world') {
+        const titleRaw = String(q.dailyTitle || q.type || '');
+        const colonMatch = titleRaw.match(/[:：]\s*([^()·\n]+)/);
+        const extractedCountry = String(q.country || (colonMatch ? colonMatch[1] : '')).trim();
+        const combinedText = `${extractedCountry} ${q.question || ''} ${q.explain || ''} ${q.passage || ''}`;
+        const meta = findCountryMetaByCodeOrName('', extractedCountry || combinedText);
+        const countryName = meta?.name || extractedCountry;
+        if (countryName) {
+          const capital = meta?.capital ? String(meta.capital).trim() : '';
+          const region = meta?.region ? String(meta.region).trim() : '';
+          const subParts = [
+            region ? `대륙: ${region}` : '',
+            capital ? `수도: ${capital}` : '',
+          ].filter(Boolean);
+          return {
+            badge: '🌍 오늘의 세계 탐험 지도',
+            title: countryName,
+            subtitle: subParts.join(' · ') || '구글맵으로 오늘 탐험한 나라의 위치와 주변 지리를 확인해 보세요!',
+            query: countryName,
+            capitalQuery: capital ? `${capital}, ${countryName}` : '',
+            zoom: 4,
+            flagCode: meta?.code || null,
+          };
+        }
+      }
+
+      // 4) 오늘의 역사 (dailyModule === 'history') 또는 초등 한국사 (q.histId)
+      if (q.dailyModule === 'history' || q.histId) {
+        const haystack = `${q.dailyTitle || ''} ${q.question || ''} ${q.explain || ''} ${q.passage || ''} ${q.subBox || ''}`;
+        for (const rule of HISTORIC_PLACE_MAP_RULES) {
+          if (rule.re.test(haystack)) {
+            return {
+              badge: q.dailyModule === 'history' ? '🏛️ 오늘의 역사 현장 지도' : '🏛️ 한국사 유적·지리 지도',
+              title: rule.title,
+              subtitle: '역사 속 이야기가 일어난 실제 위치를 지도에서 찾아보아요!',
+              query: rule.query,
+              capitalQuery: '',
+              zoom: rule.zoom || 11,
+              flagCode: null,
+            };
+          }
+        }
+      }
+
+      // 5) 오늘의 신문 (dailyModule === 'news') 중 특정 국가·주요 과학/지리 장소가 핵심인 경우
+      if (q.dailyModule === 'news') {
+        const newsFocusText = `${q.dailyTitle || ''} ${q.question || ''}`;
+        for (const rule of HISTORIC_PLACE_MAP_RULES) {
+          if (rule.re.test(newsFocusText)) {
+            return {
+              badge: '📰 오늘의 신문 현장 지도',
+              title: rule.title,
+              subtitle: '신문 기사에 나온 실제 장소를 구글맵으로 확인해 보세요!',
+              query: rule.query,
+              capitalQuery: '',
+              zoom: rule.zoom || 11,
+              flagCode: null,
+            };
+          }
+        }
+        const countryMeta = findCountryMetaByCodeOrName('', newsFocusText);
+        if (countryMeta && countryMeta.name) {
+          return {
+            badge: '📰 오늘의 신문 세계 지도',
+            title: countryMeta.name,
+            subtitle: countryMeta.capital ? `수도: ${countryMeta.capital}` : '신문 기사에 등장한 나라의 위치를 확인해 보세요!',
+            query: countryMeta.name,
+            capitalQuery: countryMeta.capital ? `${countryMeta.capital}, ${countryMeta.name}` : '',
+            zoom: 4,
+            flagCode: countryMeta.code || null,
+          };
+        }
+      }
+
+      return null;
+    }
+
+    window.updateQuizExplanationMap = function (encodedQuery, mapType = 'm', zoom = 5) {
+      const iframe = document.getElementById('quiz-explain-gmap-iframe');
+      if (!iframe) return;
+      const qStr = decodeURIComponent(encodedQuery || '');
+      if (!qStr) return;
+      const tParam = mapType === 'k' ? 'k' : 'm';
+      const zNum = Math.max(2, Math.min(18, Number(zoom) || 5));
+      iframe.src = `https://maps.google.com/maps?q=${encodeURIComponent(qStr)}&t=${tParam}&z=${zNum}&hl=ko&output=embed`;
+
+      const wrap = document.getElementById('quiz-explain-gmap-box');
+      if (wrap) {
+        wrap.querySelectorAll('[data-map-btn]').forEach((btn) => {
+          const isActive = btn.dataset.mapBtn === `${tParam}_${zNum}`;
+          btn.classList.toggle('bg-skyNote-600', isActive);
+          btn.classList.toggle('text-white', isActive);
+          btn.classList.toggle('border-skyNote-600', isActive);
+        });
+      }
+    };
+
+    function renderQuizExplanationMapHtml(q) {
+      const info = resolveQuizMapInfo(q);
+      if (!info || !info.query) return '';
+
+      const baseZ = info.zoom || 5;
+      const encMain = encodeURIComponent(info.query);
+      const encCap = info.capitalQuery ? encodeURIComponent(info.capitalQuery) : '';
+      const embedUrl = `https://maps.google.com/maps?q=${encMain}&t=m&z=${baseZ}&hl=ko&output=embed`;
+      const externalUrl = `https://www.google.com/maps/search/?api=1&query=${encMain}`;
+
+      return `
+        <div id="quiz-explain-gmap-box" class="mt-4 pt-4 border-t border-slate-300/60">
+          <div class="flex items-center justify-between flex-wrap gap-2 mb-2.5">
+            <div class="flex items-center gap-2.5 min-w-0">
+              ${info.flagCode ? renderQuizFlagBox(info.flagCode, 'w-11 h-7 rounded border border-slate-300 shrink-0') : ''}
+              <div class="min-w-0 text-left">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="px-2.5 py-0.5 rounded-full bg-skyNote-100 text-skyNote-800 text-[11px] font-extrabold">${info.badge}</span>
+                  <span class="text-sm sm:text-base font-extrabold text-slate-800">${info.title}</span>
+                </div>
+                <div class="text-xs font-bold text-slate-500 mt-0.5">${info.subtitle}</div>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <button type="button" data-map-btn="m_${baseZ}"
+                onclick="updateQuizExplanationMap('${encMain}', 'm', ${baseZ})"
+                class="px-2.5 py-1 rounded-lg bg-skyNote-600 text-white border border-skyNote-600 text-[11px] font-extrabold cursor-pointer transition">
+                🗺️ 기본 지도
+              </button>
+              ${encCap ? `
+                <button type="button" data-map-btn="m_10"
+                  onclick="updateQuizExplanationMap('${encCap}', 'm', 10)"
+                  class="px-2.5 py-1 rounded-lg bg-white hover:bg-skyNote-50 text-slate-700 border border-slate-300 text-[11px] font-extrabold cursor-pointer transition">
+                  🏙️ 수도 가까이
+                </button>
+              ` : ''}
+              <button type="button" data-map-btn="k_${Math.min(15, baseZ + 2)}"
+                onclick="updateQuizExplanationMap('${encMain}', 'k', ${Math.min(15, baseZ + 2)})"
+                class="px-2.5 py-1 rounded-lg bg-white hover:bg-skyNote-50 text-slate-700 border border-slate-300 text-[11px] font-extrabold cursor-pointer transition">
+                🛰️ 위성 사진
+              </button>
+              <a href="${externalUrl}" target="_blank" rel="noopener noreferrer"
+                class="px-2.5 py-1 rounded-lg bg-white hover:bg-slate-100 text-slate-600 border border-slate-300 text-[11px] font-extrabold transition">
+                ↗ 크게 열기
+              </a>
+            </div>
+          </div>
+
+          <div class="w-full h-56 sm:h-64 rounded-2xl overflow-hidden border-2 border-skyNote-200 bg-slate-100 shadow-inner">
+            <iframe
+              id="quiz-explain-gmap-iframe"
+              src="${embedUrl}"
+              title="${info.title} 구글맵"
+              loading="lazy"
+              referrerpolicy="no-referrer-when-downgrade"
+              class="w-full h-full border-0"></iframe>
+          </div>
+        </div>
+      `;
+    }
+
     function renderQuizRunner(root) {
       ensureQuizRunnerContrastStyles();
       const s = quizSession;
@@ -350,6 +613,7 @@
                     : `❌ 아쉬워요! 정답은 ${q.answer + 1}번 [ ${safeChoices[q.answer] ?? safeCorrectText} ] 이에요.`}
               </div>
               <p class="text-sm font-bold text-slate-600">${q.explain}</p>
+              ${renderQuizExplanationMapHtml(q)}
             </div>
           ` : ''}
 
@@ -606,6 +870,9 @@
         passage: q.passage || null,
         subBox: q.subBox || q.passage || null,
         dailyModule: q.dailyModule || null,
+        dailyTitle: q.dailyTitle || null,
+        country: q.country || null,
+        mapQuery: q.mapQuery || null,
         inputType: q.inputType || null,
         correctText: q.correctText || null,
         acceptAnswers: q.acceptAnswers ? [...q.acceptAnswers] : null,
