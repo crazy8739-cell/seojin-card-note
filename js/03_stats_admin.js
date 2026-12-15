@@ -114,10 +114,73 @@
       return d.toISOString().slice(0, 10);
     }
 
+    function syncDailyDoneStores(st = state) {
+      if (!st || typeof st !== 'object') return false;
+      if (!st.dailyModulesByDate || typeof st.dailyModulesByDate !== 'object') {
+        st.dailyModulesByDate = {};
+      }
+      if (!st.dailyMissedBonusClaimedDates || typeof st.dailyMissedBonusClaimedDates !== 'object') {
+        st.dailyMissedBonusClaimedDates = {};
+      }
+      const store = st.dailyModulesByDate;
+      let changed = false;
+
+      // 1) dailyModulesDone(오늘/이전 날짜)에 있는 완료 기록을 날짜별 영구 저장소(dailyModulesByDate)로 보존
+      const dmd = st.dailyModulesDone;
+      if (dmd && /^\d{4}-\d{2}-\d{2}$/.test(String(dmd.date || '')) && dmd.done && typeof dmd.done === 'object') {
+        const dKey = dmd.date;
+        const trueKeys = DAILY_MODULE_META.map(m => m.key).filter(k => Boolean(dmd.done[k]));
+        if (trueKeys.length > 0) {
+          if (!store[dKey] || typeof store[dKey] !== 'object') store[dKey] = {};
+          trueKeys.forEach(k => {
+            if (!store[dKey][k]) {
+              store[dKey][k] = true;
+              changed = true;
+            }
+          });
+        }
+      }
+
+      // 2) 오늘의 신문 완료일(dailyNewsCompletedDate)도 날짜별 영구 저장소에 반영
+      if (/^\d{4}-\d{2}-\d{2}$/.test(String(st.dailyNewsCompletedDate || ''))) {
+        const nDate = st.dailyNewsCompletedDate;
+        if (!store[nDate] || typeof store[nDate] !== 'object') store[nDate] = {};
+        if (!store[nDate].news) {
+          store[nDate].news = true;
+          changed = true;
+        }
+      }
+
+      // 3) 5종 올클리어 보상 수령일(dailyAllBonusClaimedDate)이 남아 있으면 해당 날짜 5종 완료 기록도 자동 복구·보존
+      if (/^\d{4}-\d{2}-\d{2}$/.test(String(st.dailyAllBonusClaimedDate || ''))) {
+        const bDate = st.dailyAllBonusClaimedDate;
+        if (!store[bDate] || typeof store[bDate] !== 'object') store[bDate] = {};
+        DAILY_MODULE_META.forEach(m => {
+          if (!store[bDate][m.key]) {
+            store[bDate][m.key] = true;
+            changed = true;
+          }
+        });
+        if (!st.dailyMissedBonusClaimedDates[bDate]) {
+          st.dailyMissedBonusClaimedDates[bDate] = true;
+          changed = true;
+        }
+      }
+
+      return changed;
+    }
+
+    function getDailyDoneMapReadOnly(targetDate = null) {
+      const today = getTodayKey();
+      const dKey = targetDate || today;
+      syncDailyDoneStores(state);
+      const store = getDailyModulesByDateStore();
+      return (store[dKey] && typeof store[dKey] === 'object') ? store[dKey] : {};
+    }
+
     function isDailyAllDoneOnDate(dKey) {
       if (!/^\d{4}-\d{2}-\d{2}$/.test(String(dKey || ''))) return false;
-      const today = getTodayKey();
-      const map = dKey === today ? getDailyDoneMap(today) : (getDailyModulesByDateStore()[dKey] || {});
+      const map = getDailyDoneMapReadOnly(dKey);
       return DAILY_MODULE_META.every(m => Boolean(map[m.key]));
     }
 
@@ -334,18 +397,27 @@
     function getDailyDoneMap(targetDate = null) {
       const today = getTodayKey();
       const dKey = targetDate || today;
-      if (dKey === today) {
-        if (!state.dailyModulesDone || state.dailyModulesDone.date !== today) {
-          state.dailyModulesDone = { date: today, done: {} };
-        }
-        if (state.dailyNewsCompletedDate === today) {
-          state.dailyModulesDone.done.news = true;
-        }
-        return state.dailyModulesDone.done;
-      }
+      // 날짜가 바뀌어 dailyModulesDone을 초기화하기 전에 이전 날짜 기록을 dailyModulesByDate로 먼저 보존
+      syncDailyDoneStores(state);
       const store = getDailyModulesByDateStore();
       if (!store[dKey] || typeof store[dKey] !== 'object') {
         store[dKey] = {};
+      }
+      if (dKey === today) {
+        if (!state.dailyModulesDone || state.dailyModulesDone.date !== today) {
+          state.dailyModulesDone = { date: today, done: { ...store[today] } };
+        } else {
+          DAILY_MODULE_META.forEach(m => {
+            if (state.dailyModulesDone.done?.[m.key] || store[today][m.key]) {
+              store[today][m.key] = true;
+              state.dailyModulesDone.done[m.key] = true;
+            }
+          });
+        }
+        if (state.dailyNewsCompletedDate === today) {
+          store[today].news = true;
+          state.dailyModulesDone.done.news = true;
+        }
       }
       return store[dKey];
     }
@@ -356,15 +428,29 @@
       const map = getDailyDoneMap(dKey);
       map[modKey] = true;
 
+      // 오늘/과거 상관없이 항상 날짜별 영구 저장소(dailyModulesByDate)에 직접 기록
+      const byDateStore = getDailyModulesByDateStore();
+      if (!byDateStore[dKey] || typeof byDateStore[dKey] !== 'object') {
+        byDateStore[dKey] = {};
+      }
+      byDateStore[dKey][modKey] = true;
+
       if (dKey === today) {
+        if (!state.dailyModulesDone || state.dailyModulesDone.date !== today) {
+          state.dailyModulesDone = { date: today, done: { ...byDateStore[today] } };
+        } else {
+          state.dailyModulesDone.done[modKey] = true;
+        }
         if (modKey === 'news') {
           state.dailyNewsCompletedDate = today;
         }
         let grantedAllClearPack = false;
-        const allDone = DAILY_MODULE_META.every(m => Boolean(map[m.key]));
-        if (allDone && state.dailyAllBonusClaimedDate !== today) {
+        const allDone = DAILY_MODULE_META.every(m => Boolean(byDateStore[today][m.key]));
+        const missedBonusStore = getDailyMissedBonusStore();
+        if (allDone && state.dailyAllBonusClaimedDate !== today && !missedBonusStore[today]) {
           state.packs += 1;
           state.dailyAllBonusClaimedDate = today;
+          missedBonusStore[today] = true;
           grantedAllClearPack = true;
         }
         saveState();
@@ -373,7 +459,7 @@
       }
 
       let grantedMissedPack = false;
-      const allDoneForPast = DAILY_MODULE_META.every(m => Boolean(map[m.key]));
+      const allDoneForPast = DAILY_MODULE_META.every(m => Boolean(byDateStore[dKey][m.key]));
       const missedBonusStore = getDailyMissedBonusStore();
       if (dKey < today && allDoneForPast && !missedBonusStore[dKey]) {
         state.packs += 1;
@@ -671,21 +757,20 @@
       const allDoneObj = {};
       DAILY_MODULE_META.forEach(m => { allDoneObj[m.key] = true; });
 
+      const store = getDailyModulesByDateStore();
+      store[clean] = { ...allDoneObj };
+
       if (clean === today) {
-        state.dailyModulesDone = { date: today, done: allDoneObj };
+        state.dailyModulesDone = { date: today, done: { ...allDoneObj } };
         state.dailyNewsCompletedDate = today;
-      } else {
-        const store = getDailyModulesByDateStore();
-        store[clean] = allDoneObj;
       }
 
       if (grantPack) {
         state.packs = (state.packs || 0) + 1;
+        const bonusStore = getDailyMissedBonusStore();
+        bonusStore[clean] = true;
         if (clean === today) {
           state.dailyAllBonusClaimedDate = today;
-        } else {
-          const bonusStore = getDailyMissedBonusStore();
-          bonusStore[clean] = true;
         }
       }
       saveState();
@@ -709,13 +794,18 @@
           return;
         }
       }
-      const today = getTodayKey();
-      if (clean === today) {
-        state.dailyModulesDone = { date: today, done: {} };
+      const store = getDailyModulesByDateStore();
+      delete store[clean];
+      const bonusStore = getDailyMissedBonusStore();
+      delete bonusStore[clean];
+      if (state.dailyModulesDone && state.dailyModulesDone.date === clean) {
+        state.dailyModulesDone = { date: clean, done: {} };
+      }
+      if (state.dailyNewsCompletedDate === clean) {
         state.dailyNewsCompletedDate = '';
-      } else {
-        const store = getDailyModulesByDateStore();
-        delete store[clean];
+      }
+      if (state.dailyAllBonusClaimedDate === clean) {
+        state.dailyAllBonusClaimedDate = '';
       }
       saveState();
       if (typeof showToast === 'function') {
@@ -753,6 +843,7 @@
     }
 
     function renderDailyCalendarHtml(activeDate, today) {
+      syncDailyDoneStores(state);
       const archiveMap = getDailyArchiveMap();
       const byDateStore = getDailyModulesByDateStore();
       const bonusClaimedStore = getDailyMissedBonusStore();
@@ -775,7 +866,7 @@
         const isPast = dKey < today;
         const isFuture = dKey > today;
         const isSelected = dKey === activeDate;
-        const dayDoneMap = dKey === today ? getDailyDoneMap(today) : (byDateStore[dKey] || {});
+        const dayDoneMap = byDateStore[dKey] || {};
         const doneCnt = DAILY_MODULE_META.filter(m => Boolean(dayDoneMap[m.key])).length;
         const isAllDone = doneCnt === DAILY_MODULE_META.length;
         const missedPackClaimed = Boolean(bonusClaimedStore[dKey]);
@@ -1224,6 +1315,8 @@
         wrongBonusClaimedDate: '',
         dailyNewsCompletedDate: '',
         dailyModulesDone: { date: '', done: {} },
+        dailyModulesByDate: {},
+        dailyMissedBonusClaimedDates: {},
         dailyLearning: {}, dailyPending: {},
         dailyAllBonusClaimedDate: '',
         dailyStreakClaimed: {},
@@ -1276,6 +1369,7 @@
         if (typeof merged.showCardPrices !== 'boolean') merged.showCardPrices = true;
         if (typeof merged.autoBackupOnFinish !== 'boolean') merged.autoBackupOnFinish = false;
         if (typeof merged.wrongBonusClaimedDate !== 'string') merged.wrongBonusClaimedDate = '';
+        syncDailyDoneStores(merged);
         return migrateDailyRecords(merged);
       } catch {
         return createInitialState();
@@ -1505,11 +1599,15 @@
       updateSidebarUI();
     }
 
-    // 2026-12-08 소급 적용 및 클라우드 동기화 직후 이미 달성한 연속 보상 자동 확인(중복 지급 방지)
+    // 2026-12-08 소급 적용 및 클라우드 동기화 직후 날짜별 완료 기록 자동 보존 + 연속 보상 확인(중복 지급 방지)
     window.addEventListener('seojin:cloud-synced', () => {
       try {
+        const recovered = syncDailyDoneStores(state);
         const granted = evaluateDailyStreakRewards();
-        if (granted && granted.length > 0 && typeof renderStage === 'function') {
+        if (recovered && typeof saveState === 'function') {
+          saveState();
+        }
+        if ((recovered || (granted && granted.length > 0)) && typeof renderStage === 'function') {
           renderStage();
         }
       } catch (e) {
@@ -1521,8 +1619,12 @@
       setTimeout(() => {
         try {
           if (!window.CloudSync || !window.CloudSync.isConfigured() || window.CloudSync.hasPulledOnce()) {
+            const recovered = syncDailyDoneStores(state);
             const granted = evaluateDailyStreakRewards();
-            if (granted && granted.length > 0 && typeof renderStage === 'function') {
+            if (recovered && typeof saveState === 'function') {
+              saveState();
+            }
+            if ((recovered || (granted && granted.length > 0)) && typeof renderStage === 'function') {
               renderStage();
             }
           }
