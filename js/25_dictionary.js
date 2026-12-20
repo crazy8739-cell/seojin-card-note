@@ -43,6 +43,13 @@
 
   const HANJA_THEME_GROUPS = [{"id": "num", "icon": "🔢", "title": "숫자 · 단위", "chars": ["一", "二", "三", "四", "五", "六", "七", "八", "九", "十", "百", "千", "萬", "億", "半", "寸", "尺", "兩"]}, {"id": "family", "icon": "👨‍👩‍👦", "title": "가족 · 사람", "chars": ["人", "男", "女", "父", "母", "兄", "弟", "子", "夫", "妻", "祖", "孫", "兒", "童", "妹", "姊", "友", "師", "民", "王", "君", "客", "主"]}, {"id": "nature", "icon": "🌿", "title": "자연 · 날씨", "chars": ["天", "地", "山", "川", "江", "海", "水", "火", "木", "土", "石", "林", "風", "雨", "雪", "雲", "冰", "星", "陽", "光", "河", "湖", "島", "野", "原"]}, {"id": "dir", "icon": "🧭", "title": "방향 · 위치", "chars": ["東", "西", "南", "北", "上", "下", "左", "右", "中", "央", "內", "外", "前", "後", "間", "近", "遠", "向", "方", "處"]}, {"id": "time", "icon": "⏰", "title": "시간 · 계절", "chars": ["日", "月", "年", "春", "夏", "秋", "冬", "朝", "晝", "午", "夕", "夜", "時", "今", "古", "昨", "每", "早", "晩", "歲", "週", "季", "曜"]}, {"id": "school", "icon": "🏫", "title": "학교 · 공부", "chars": ["學", "校", "敎", "室", "書", "文", "字", "言", "語", "話", "詩", "讀", "記", "問", "答", "算", "數", "科", "考", "試", "習", "練", "筆", "紙", "冊", "訓"]}, {"id": "body", "icon": "🧍", "title": "몸 · 감각 · 마음", "chars": ["身", "體", "頭", "面", "目", "耳", "口", "鼻", "齒", "舌", "手", "足", "心", "血", "骨", "肉", "毛", "皮", "胸", "眼", "意", "思", "情", "愛", "感", "勇", "喜", "怒", "哀", "樂"]}, {"id": "animal", "icon": "🐾", "title": "동물 · 식물", "chars": ["犬", "馬", "牛", "羊", "魚", "鳥", "蟲", "鷄", "虎", "烏", "草", "花", "竹", "樹", "葉", "果", "米", "麥", "菜", "松", "柳", "楓", "植", "種", "根"]}, {"id": "world", "icon": "🏛️", "title": "나라 · 사회 · 생활", "chars": ["國", "韓", "漢", "京", "市", "村", "邑", "洞", "都", "家", "門", "窓", "屋", "道", "路", "橋", "車", "船", "衣", "食", "飯", "服", "金", "銀", "玉", "鐵", "錢", "法", "禮", "和", "平"]}];
 
+  // 214 강희자전 부수 훈음 · 8~5급 250자 표준 부수/총획수 · 필순 데이터 자형 폴백 매핑
+  const KANGXI_RADICAL_NAMES = {"一": "한 일", "丨": "뚫을 곤", "丶": "점 주", "丿": "삐칠 별", "乙": "새 을", "亅": "갈고리 궐", "二": "두 이", "亠": "돼지해머리 두", "人": "사람 인", "亻": "사람인변", "儿": "어진사람인발", "入": "들 입", "八": "여덟 팔", "冂": "멀 경", "冖": "민갓머리", "冫": "이수변(얼음 빙)", "几": "안석 궤", "凵": "위튼입구", "刀": "칼 도", "刂": "선칼도방", "力": "힘 력", "勹": "쌀 포", "匕": "비수 비", "匚": "터진입구", "匸": "감출 혜", "十": "열 십", "卜": "점 복", "卩": "병부 절", "厂": "민엄호", "厶": "사사 사", "又": "또 우", "口": "입 구", "囗": "큰입구(에워쌀 위)", "土": "흙 토", "士": "선비 사", "夂": "뒤져올 치", "夊": "천천히 걸을 쇠", "夕": "저녁 석", "大": "큰 대", "女": "계집 녀", "子": "아들 자", "宀": "갓머리", "寸": "마디 촌", "小": "작을 소", "尢": "절름발이 왕", "尸": "주검 시", "屮": "왼손 좌", "山": "뫼 산", "巛": "개미허리(내 천)", "川": "내 천", "工": "장인 공", "己": "몸 기", "巾": "수건 건", "干": "방패 간", "幺": "작을 요", "广": "엄호", "廴": "민책받침", "廾": "스물입발", "弋": "주살 익", "弓": "활 궁", "彐": "튼가로왈", "彡": "터럭 삼", "彳": "두인변(조금 걸을 척)", "心": "마음 심", "忄": "심방변(마음 심)", "戈": "창 과", "戶": "지게 호", "手": "손 수", "扌": "재방변(손 수)", "支": "지탱할 지", "攴": "칠 복", "攵": "등글월문(칠 복)", "文": "글월 문", "斗": "말 두", "斤": "도끼 근", "方": "모 방", "无": "없을 무", "日": "날 일", "曰": "가로 왈", "月": "달 월", "木": "나무 목", "欠": "하품 흠", "止": "그칠 지", "歹": "죽을 사변", "殳": "갖은등글월문", "毋": "말 무", "比": "견줄 비", "毛": "털 모", "氏": "성 씨", "气": "기운 기", "水": "물 수", "氵": "삼수변(물 수)", "火": "불 화", "灬": "연화발(불 화)", "爪": "손톱 조", "父": "아비 부", "爻": "점괘 효", "爿": "장수장변", "片": "조각 편", "牙": "어금니 아", "牛": "소 우", "犬": "개 견", "犭": "개사슴록변(개 견)", "玄": "검을 현", "玉": "구슬 옥", "王": "임금 왕(구슬 옥변)", "瓜": "오이 과", "瓦": "기와 와", "甘": "달 감", "生": "날 생", "用": "쓸 용", "田": "밭 전", "疋": "짝 필", "疒": "병질엄", "癶": "필발머리", "白": "흰 백", "皮": "가죽 피", "皿": "그릇 명", "目": "눈 목", "矛": "창 모", "矢": "화살 시", "石": "돌 석", "示": "보일 시", "礻": "보일시변", "禸": "짐승발자국 유", "禾": "벼 화", "穴": "구멍 혈", "立": "설 립", "竹": "대 죽", "米": "쌀 미", "糸": "실 사", "缶": "장군 부", "网": "그물 망", "罒": "그물망머리", "羊": "양 양", "羽": "깃 우", "老": "늙을 로", "而": "말이을 이", "耒": "쟁기 뢰", "耳": "귀 이", "聿": "붓 율", "肉": "고기 육", "臣": "신하 신", "自": "스스로 자", "至": "이를 지", "臼": "절구 구", "舌": "혀 설", "舛": "어그러질 천", "舟": "배 주", "艮": "그칠 간", "色": "빛 색", "艸": "풀 초", "艹": "초두머리(풀 초)", "虍": "범호엄", "虫": "벌레 충", "血": "피 혈", "行": "다닐 행", "衣": "옷 의", "衤": "옷의변", "襾": "덮을 아", "西": "서녘 서", "見": "볼 견", "角": "뿔 각", "言": "말씀 언", "谷": "골 곡", "豆": "콩 두", "豕": "돼지 시", "豸": "해태 치", "貝": "조개 패", "赤": "붉을 적", "走": "달릴 주", "足": "발 족", "身": "몸 신", "車": "수레 거", "辛": "매울 신", "辰": "별 진", "辵": "쉬엄쉬엄 갈 착", "辶": "책받침(갈 착)", "邑": "고을 읍", "阝": "언덕/고을변", "酉": "닭 유", "釆": "분별할 변", "里": "마을 리", "金": "쇠 금", "長": "길 장", "門": "문 문", "阜": "언덕 부", "隶": "미칠 이", "隹": "새 추", "雨": "비 우", "靑": "푸를 청", "非": "아닐 비", "面": "낯 면", "革": "가죽 혁", "韋": "다룸가죽 위", "韭": "부추 구", "音": "소리 음", "頁": "머리 혈", "風": "바람 풍", "飛": "날 비", "食": "밥 식", "首": "머리 수", "香": "향기 향", "馬": "말 마", "骨": "뼈 골", "高": "높을 고", "髟": "터럭발", "鬥": "싸울 투", "鬯": "울창주 창", "鬲": "솥 력", "鬼": "귀신 귀", "魚": "물고기 어", "鳥": "새 조", "鹵": "소금 로", "鹿": "사슴 록", "麥": "보리 맥", "麻": "삼 마", "黃": "누를 황", "黍": "기장 서", "黑": "검을 흑", "黹": "바느질할 치", "黽": "맹꽁이 맹", "鼎": "솥 정", "鼓": "북 고", "鼠": "쥐 서", "鼻": "코 비", "齊": "가지런할 제", "齒": "이 치", "龍": "용 룡", "龜": "거북 귀", "龠": "피리 약"};
+
+  const HANJA_8_TO_5_META = {"九": ["乙", 2], "金": ["金", 8], "南": ["十", 9], "男": ["田", 7], "女": ["女", 3], "東": ["木", 8], "六": ["八", 4], "母": ["毋", 5], "木": ["木", 4], "門": ["門", 8], "父": ["父", 4], "北": ["匕", 5], "四": ["囗", 5], "三": ["一", 3], "西": ["襾", 6], "水": ["水", 4], "十": ["十", 2], "五": ["二", 4], "月": ["月", 4], "二": ["二", 2], "人": ["人", 2], "日": ["日", 4], "一": ["一", 1], "子": ["子", 3], "弟": ["弓", 7], "七": ["一", 2], "土": ["土", 3], "八": ["八", 2], "兄": ["儿", 5], "火": ["火", 4], "江": ["水", 6], "口": ["口", 3], "內": ["入", 4], "年": ["干", 6], "大": ["大", 3], "目": ["目", 5], "白": ["白", 5], "山": ["山", 3], "上": ["一", 3], "小": ["小", 3], "手": ["手", 4], "外": ["夕", 5], "右": ["口", 5], "入": ["入", 2], "足": ["足", 7], "左": ["工", 5], "中": ["丨", 4], "靑": ["靑", 8], "出": ["凵", 5], "下": ["一", 3], "犬": ["犬", 4], "己": ["己", 3], "林": ["木", 8], "馬": ["馬", 10], "名": ["口", 6], "百": ["白", 6], "生": ["生", 5], "石": ["石", 5], "先": ["儿", 6], "姓": ["女", 8], "心": ["心", 4], "羊": ["羊", 6], "魚": ["魚", 11], "玉": ["玉", 5], "牛": ["牛", 4], "耳": ["耳", 6], "地": ["土", 6], "千": ["十", 3], "天": ["大", 4], "川": ["巛", 3], "車": ["車", 7], "巾": ["巾", 3], "古": ["口", 5], "工": ["工", 3], "今": ["人", 4], "同": ["口", 6], "力": ["力", 2], "立": ["立", 5], "末": ["木", 5], "文": ["文", 4], "方": ["方", 4], "本": ["木", 5], "夫": ["大", 4], "不": ["一", 4], "士": ["士", 3], "夕": ["夕", 3], "世": ["一", 5], "少": ["小", 4], "食": ["食", 9], "央": ["大", 5], "王": ["玉", 4], "位": ["人", 7], "衣": ["衣", 6], "字": ["子", 6], "自": ["自", 6], "正": ["止", 5], "主": ["丶", 5], "寸": ["寸", 3], "向": ["口", 6], "休": ["人", 6], "歌": ["欠", 14], "家": ["宀", 10], "各": ["口", 6], "間": ["門", 12], "强": ["弓", 11], "開": ["門", 12], "去": ["厶", 5], "見": ["見", 7], "京": ["亠", 8], "計": ["言", 9], "高": ["高", 10], "功": ["力", 5], "空": ["穴", 8], "共": ["八", 6], "科": ["禾", 9], "光": ["儿", 6], "敎": ["攵", 11], "交": ["亠", 6], "校": ["木", 10], "區": ["匸", 11], "國": ["囗", 11], "軍": ["車", 9], "近": ["辵", 7], "急": ["心", 9], "旗": ["方", 14], "記": ["言", 10], "氣": ["气", 10], "農": ["辰", 13], "多": ["夕", 6], "短": ["矢", 12], "答": ["竹", 12], "當": ["田", 13], "對": ["寸", 14], "代": ["人", 5], "道": ["辵", 12], "刀": ["刀", 2], "讀": ["言", 22], "冬": ["冫", 5], "洞": ["水", 9], "頭": ["頁", 16], "等": ["竹", 12], "登": ["癶", 12], "樂": ["木", 15], "來": ["人", 8], "老": ["老", 6], "理": ["玉", 11], "里": ["里", 7], "利": ["刀", 7], "萬": ["艸", 12], "每": ["毋", 7], "面": ["面", 9], "命": ["口", 8], "明": ["日", 8], "毛": ["毛", 4], "無": ["火", 12], "聞": ["耳", 14], "問": ["口", 11], "物": ["牛", 8], "米": ["米", 6], "民": ["氏", 5], "班": ["玉", 10], "半": ["十", 5], "放": ["攵", 8], "番": ["田", 12], "別": ["刀", 7], "步": ["止", 7], "部": ["邑", 11], "分": ["刀", 4], "社": ["示", 8], "事": ["亅", 8], "死": ["歹", 6], "色": ["色", 6], "書": ["曰", 10], "線": ["糸", 15], "性": ["心", 8], "成": ["戈", 7], "所": ["戶", 8], "首": ["首", 9], "詩": ["言", 13], "時": ["日", 10], "示": ["示", 5], "市": ["巾", 5], "植": ["木", 12], "神": ["示", 10], "身": ["身", 7], "信": ["人", 9], "新": ["斤", 13], "室": ["宀", 9], "安": ["宀", 6], "夜": ["夕", 8], "弱": ["弓", 10], "語": ["言", 14], "言": ["言", 7], "永": ["水", 5], "英": ["艸", 9], "午": ["十", 4], "用": ["用", 5], "友": ["又", 4], "原": ["厂", 10], "遠": ["辵", 13], "元": ["儿", 4], "有": ["月", 6], "肉": ["肉", 6], "育": ["肉", 8], "銀": ["金", 14], "音": ["音", 9], "邑": ["邑", 7], "意": ["心", 13], "作": ["人", 7], "長": ["長", 8], "場": ["土", 12], "才": ["手", 3], "田": ["田", 5], "電": ["雨", 13], "前": ["刀", 9], "全": ["入", 6], "朝": ["月", 12], "祖": ["示", 10], "晝": ["日", 11], "住": ["人", 7], "竹": ["竹", 6], "重": ["里", 9], "直": ["目", 8], "草": ["艸", 10], "村": ["木", 7], "秋": ["禾", 9], "春": ["日", 9], "親": ["見", 16], "太": ["大", 4], "通": ["辵", 10], "貝": ["貝", 7], "便": ["人", 9], "平": ["干", 5], "夏": ["夊", 10], "學": ["子", 16], "韓": ["韋", 17], "漢": ["水", 14], "合": ["口", 6], "海": ["水", 10], "行": ["行", 6], "血": ["血", 6], "形": ["彡", 7], "花": ["艸", 8], "話": ["言", 13], "和": ["口", 8], "活": ["水", 9], "黃": ["黃", 12], "會": ["曰", 13], "孝": ["子", 7], "後": ["彳", 9]};
+
+  const HANJA_WRITER_VARIANT_MAP = {"靑": "青", "敎": "教", "强": "強", "內": "内", "黃": "黄", "眞": "真", "産": "產", "晩": "晚", "豊": "豐", "郞": "郎", "鄕": "鄉", "絶": "絕", "硏": "研", "査": "查", "旣": "既", "卽": "即", "槪": "概", "敍": "敘", "揷": "插", "玆": "茲", "墻": "牆", "覇": "霸", "抛": "拋", "毁": "毀", "携": "攜", "廻": "迴", "屛": "屏", "倂": "併", "黙": "默", "竝": "並", "呑": "吞", "顚": "顛", "姸": "妍", "塡": "填", "彞": "彝", "艶": "豔", "甁": "瓶", "餠": "餅", "爲": "為", "氷": "冰", "說": "説", "戶": "户"};
+
   const DAEHAN_MULTI_READING_NOTES = {
     '輻': '원본 PDF 다음자 등재: 1급(폭 · 바퀴살 폭) / 사범(복 · 바퀴살 복)',
     '汨': '원본 PDF 다음자 등재: 사범(골 · 어지러울 골 / 멱 · 물 이름 멱)',
@@ -301,10 +308,23 @@
   let miniOnlineReqId = 0;
   let lastMiniOnlineState = { query: '', status: 'idle', bundle: null };
 
-  // 따라쓰기 캔버스 상태
+  // 따라쓰기 캔버스 + 필순 애니메이션 상태
   let traceGuideOn = true;
   let traceStrokes = [];
   let traceActiveChar = '';
+  let strokeDataCache = new Map(); // 정상 응답만 캐시 (네트워크 오류 캐시 금지)
+  let strokeAnimState = {
+    char: '',
+    status: 'idle', // idle | loading | ready | not_found | error
+    data: null,     // { strokes, medians, radStrokes, usedVariant }
+    playing: false,
+    rafId: null,
+    stepIndex: -1,  // -1 = 전체 표시, 0..N-1 = 해당 획까지/강조
+    strokeStartTs: 0,
+    speed: 'normal', // normal | slow
+    showRadicalColor: true,
+    reqId: 0,
+  };
 
   // ---------------------------------------------------------------------------
   // 1. 유틸리티 · 설정 · 즐겨찾기 · 최근 검색어 · 숙련도 도감 연동
@@ -585,10 +605,15 @@
         .slice(0, 5)
         .join(' · ');
 
+      const stdMeta = HANJA_8_TO_5_META[ch] || null;
+      const radChar = (stdMeta && stdMeta[0]) || hObj?.radical || hObj?.busu || (KANGXI_RADICAL_NAMES[ch] ? ch : '');
+      const radName = radChar && KANGXI_RADICAL_NAMES[radChar] ? `${radChar}(${KANGXI_RADICAL_NAMES[radChar]})` : radChar;
+      const strokeNum = (stdMeta && stdMeta[1]) || Number(hObj?.strokes || hObj?.stroke || 0) || 0;
+
       const metaBits = [
         gradeMeta ? `${gradeLabel} (총 ${gradeMeta.total.toLocaleString()}자 중 신출 ${gradeMeta.pdfNewCount.toLocaleString()}자)` : gradeLabel,
-        hObj?.radical || hObj?.busu ? `부수 ${hObj.radical || hObj.busu}` : '',
-        hObj?.strokes || hObj?.stroke ? `${hObj.strokes || hObj.stroke}획` : '',
+        radName ? `부수 ${radName}` : '',
+        strokeNum ? `총 ${strokeNum}획` : '',
       ].filter(Boolean).join(' · ');
 
       const rawExplain = String(hObj?.explain || hObj?.desc || '')
@@ -607,6 +632,9 @@
         badgeVariant: getDaehanGradeVariant(daehanGrade),
         title: ch,
         sub: hunEum,
+        radical: radChar,
+        radicalName: radName,
+        strokes: strokeNum,
         meaning: meaningText,
         extra: wordsStr ? `활용 어휘: ${wordsStr} · ${metaBits}` : metaBits,
         keywords: [ch, hun, eum, hunEum, ...readings, ...grades, gradeLabel, wordsStr],
@@ -1031,8 +1059,8 @@
             </div>
             <p class="dict-text-muted text-xs font-bold mt-1.5">
               ${hasHuneumInGrade
-                ? '8급~1급 전수 훈음이 바로 보여요! 글자를 누르면 훈음 읽어주기·활용 어휘·田 따라쓰기 연습장이 열려요.'
-                : '사범 한자는 급수표 전체가 펼쳐지며, 글자를 누르면 위키·네이버 한자사전과 따라쓰기 연습장이 열려요!'}
+                ? '8급~1급 전수 훈음이 바로 보여요! 글자를 누르면 부수·총 획수·▶ 필순 애니메이션·✍️ 자유 따라쓰기 연습장이 열려요.'
+                : '사범 한자는 급수표 전체가 펼쳐지며, 글자를 누르면 필순 애니메이션·자유 따라쓰기·위키/네이버 사전이 열려요!'}
             </p>
           </div>
 
@@ -1335,8 +1363,377 @@
   }
 
   // ---------------------------------------------------------------------------
-  // 2-3. ★ 2순위: 미니 사전 田 격자 손가락·펜 따라쓰기 연습장 (HTML5 Canvas)
+  // 2-3. ★ 미니 사전 한자 학습실: 부수·총 획수 + ▶ 필순 애니메이션 + ✍️ 자유 따라쓰기
   // ---------------------------------------------------------------------------
+  function getHanjaRadicalAndStrokes(ch) {
+    const norm = normalizeHanjaChar(ch);
+    const stdMeta = HANJA_8_TO_5_META[norm] || null;
+    const item = hanjaInfoByChar.get(norm) || null;
+    const cachedAnim = strokeDataCache.get(norm) || null;
+
+    const radical = (stdMeta && stdMeta[0]) || item?.radical || (KANGXI_RADICAL_NAMES[norm] ? norm : '');
+    const radicalName = radical
+      ? (KANGXI_RADICAL_NAMES[radical] ? `${radical} (${KANGXI_RADICAL_NAMES[radical]})` : radical)
+      : '';
+    const isSelfRadical = Boolean(radical && radical === norm);
+    const strokes = (stdMeta && stdMeta[1])
+      || (item?.strokes ? Number(item.strokes) : 0)
+      || (cachedAnim?.strokes?.length || 0);
+
+    return { radical, radicalName, isSelfRadical, strokes };
+  }
+
+  function computePolylineLength(pts) {
+    if (!Array.isArray(pts) || pts.length < 2) return 100;
+    let total = 0;
+    for (let i = 1; i < pts.length; i++) {
+      const dx = pts[i][0] - pts[i - 1][0];
+      const dy = pts[i][1] - pts[i - 1][1];
+      total += Math.hypot(dx, dy);
+    }
+    return Math.max(40, Math.round(total));
+  }
+
+  function medianPointsToPathD(pts) {
+    if (!Array.isArray(pts) || pts.length === 0) return '';
+    let d = `M ${pts[0][0]} ${pts[0][1]}`;
+    for (let i = 1; i < pts.length; i++) {
+      d += ` L ${pts[i][0]} ${pts[i][1]}`;
+    }
+    return d;
+  }
+
+  async function fetchHanziWriterJsonSingle(targetChar) {
+    const enc = encodeURIComponent(targetChar);
+    const urls = [
+      `https://cdn.jsdelivr.net/npm/hanzi-writer-data@2.0.1/${enc}.json`,
+      `https://unpkg.com/hanzi-writer-data@2.0.1/${enc}.json`,
+    ];
+    let saw404 = false;
+    for (const url of urls) {
+      try {
+        const res = await fetchWithTimeout(url, 5500);
+        if (res.status === 404) {
+          saw404 = true;
+          continue;
+        }
+        if (!res.ok) continue;
+        const data = await res.json();
+        if (data && Array.isArray(data.strokes) && data.strokes.length > 0 && Array.isArray(data.medians)) {
+          return {
+            status: 'ok',
+            data: {
+              strokes: data.strokes,
+              medians: data.medians,
+              radStrokes: Array.isArray(data.radStrokes) ? data.radStrokes : [],
+            },
+          };
+        }
+      } catch {}
+    }
+    return { status: saw404 ? 'not_found' : 'error', data: null };
+  }
+
+  async function fetchStrokeOrderData(ch) {
+    const norm = normalizeHanjaChar(ch);
+    if (!norm) return { status: 'not_found', data: null };
+    if (strokeDataCache.has(norm)) {
+      return { status: 'ok', data: strokeDataCache.get(norm) };
+    }
+
+    let res = await fetchHanziWriterJsonSingle(norm);
+    let usedVariant = '';
+
+    if (res.status === 'not_found' && HANJA_WRITER_VARIANT_MAP[norm]) {
+      const variantCh = HANJA_WRITER_VARIANT_MAP[norm];
+      const varRes = await fetchHanziWriterJsonSingle(variantCh);
+      if (varRes.status === 'ok') {
+        res = varRes;
+        usedVariant = variantCh;
+      }
+    }
+
+    if (res.status === 'ok' && res.data) {
+      const payload = { ...res.data, usedVariant };
+      strokeDataCache.set(norm, payload);
+      return { status: 'ok', data: payload };
+    }
+    return res;
+  }
+
+  function stopStrokeAnimation() {
+    if (strokeAnimState.rafId) {
+      cancelAnimationFrame(strokeAnimState.rafId);
+      strokeAnimState.rafId = null;
+    }
+    strokeAnimState.playing = false;
+  }
+
+  function updateStrokeHeaderMetaBadges() {
+    const ch = strokeAnimState.char;
+    if (!ch) return;
+    const info = getHanjaRadicalAndStrokes(ch);
+    const totalBadge = document.getElementById('dict-trace-total-strokes-badge');
+    if (totalBadge && info.strokes > 0) {
+      totalBadge.textContent = `✏️ 총 ${info.strokes}획`;
+      totalBadge.classList.remove('hidden');
+    }
+    const goalEl = document.getElementById('dict-trace-goal-strokes');
+    if (goalEl) {
+      goalEl.textContent = info.strokes > 0 ? ` / 총 ${info.strokes}획` : '';
+    }
+  }
+
+  function renderStrokeAnimControlsState() {
+    const st = strokeAnimState;
+    const playBtn = document.getElementById('dict-stroke-play-btn');
+    const stepLabel = document.getElementById('dict-stroke-step-label');
+    const radBtn = document.getElementById('dict-stroke-rad-btn');
+    const speedBtn = document.getElementById('dict-stroke-speed-btn');
+
+    if (playBtn) {
+      playBtn.textContent = st.playing ? '⏸ 멈춤' : '▶ 필순 재생';
+    }
+    if (speedBtn) {
+      speedBtn.textContent = st.speed === 'slow' ? '🐢 천천히' : '🐇 보통';
+    }
+    if (radBtn) {
+      const hasRad = Boolean(st.data && st.data.radStrokes && st.data.radStrokes.length > 0);
+      radBtn.disabled = !hasRad;
+      radBtn.className = `px-2.5 py-1.5 rounded-xl border text-xs font-extrabold transition ${
+        !hasRad
+          ? 'dict-btn-neutral opacity-45 cursor-not-allowed'
+          : st.showRadicalColor
+            ? 'bg-orange-500 border-orange-500 text-white cursor-pointer shadow-sm'
+            : 'dict-btn-neutral cursor-pointer'
+      }`;
+      radBtn.textContent = st.showRadicalColor ? '🎨 부수 색칠 ON' : '🎨 부수 색칠 OFF';
+    }
+    if (stepLabel) {
+      if (st.status === 'loading') {
+        stepLabel.textContent = '⏳ 필순 불러오는 중...';
+      } else if (st.status === 'ready' && st.data) {
+        const total = st.data.strokes.length;
+        const varNote = st.data.usedVariant ? ` · 자형(${st.data.usedVariant})` : '';
+        if (st.stepIndex < 0) {
+          stepLabel.textContent = `전체 ${total}획 보기${varNote}`;
+        } else {
+          const isRad = st.data.radStrokes.includes(st.stepIndex);
+          stepLabel.textContent = `${st.stepIndex + 1} / ${total}획${isRad ? ' · 🧩부수' : ''}${varNote}`;
+        }
+      } else if (st.status === 'error') {
+        stepLabel.textContent = '⚠️ 필순 연결 지연 (오른쪽 자유 연습 가능)';
+      } else if (st.status === 'not_found') {
+        stepLabel.textContent = '필순 미지원 한자 (오른쪽 자유 연습 가능)';
+      }
+    }
+  }
+
+  function renderStrokeAnimSvg(activeProgress = 1) {
+    const box = document.getElementById('dict-stroke-anim-stage');
+    if (!box) return;
+    const st = strokeAnimState;
+    const isDark = document.body.classList.contains('theme-arcade');
+
+    const bg = isDark ? '#0f172a' : '#fffdf7';
+    const gridColor = isDark ? 'rgba(148, 163, 184, 0.35)' : 'rgba(217, 119, 6, 0.35)';
+    const ghostColor = isDark ? 'rgba(148, 163, 184, 0.22)' : 'rgba(148, 163, 184, 0.28)';
+    const mainColor = isDark ? '#f8fafc' : '#1e293b';
+    const radicalColor = isDark ? '#fb923c' : '#ea580c';
+    const activeColor = isDark ? '#38bdf8' : '#0284c7';
+
+    if (st.status === 'loading') {
+      box.innerHTML = `
+        <div class="w-full h-full flex flex-col items-center justify-center gap-2 text-center p-3" style="background:${bg};">
+          <div class="hanja-font text-6xl font-bold opacity-30 dict-text-main animate-pulse">${escapeHtml(st.char)}</div>
+          <div class="dict-text-muted text-[11px] font-extrabold">필순 불러오는 중...</div>
+        </div>
+      `;
+      renderStrokeAnimControlsState();
+      return;
+    }
+
+    if (st.status !== 'ready' || !st.data) {
+      box.innerHTML = `
+        <div class="w-full h-full flex flex-col items-center justify-center gap-2 text-center p-3" style="background:${bg};">
+          <div class="hanja-font text-6xl font-bold dict-char-glyph leading-none">${escapeHtml(st.char)}</div>
+          <div class="dict-text-muted text-[11px] font-bold leading-snug">
+            ${st.status === 'error' ? '인터넷 연결을 확인해 주세요' : '이 글자는 필순 데이터가 없어<br/>오른쪽에서 자유 연습해요'}
+          </div>
+          ${st.status === 'error' ? `
+            <button type="button" data-dict-action="stroke-retry" class="dict-pill dict-pill-indigo px-2.5 py-1 rounded-lg text-[11px] font-extrabold cursor-pointer">🔄 다시 불러오기</button>
+          ` : ''}
+        </div>
+      `;
+      renderStrokeAnimControlsState();
+      return;
+    }
+
+    const { strokes, medians, radStrokes } = st.data;
+    const radSet = new Set(radStrokes || []);
+    const total = strokes.length;
+    const step = st.stepIndex; // -1 = all solid
+
+    const ghostPaths = strokes.map((d) => `<path d="${d}" fill="${ghostColor}" />`).join('');
+
+    let solidPaths = '';
+    const solidEnd = step < 0 ? total : step;
+    for (let i = 0; i < solidEnd; i++) {
+      const fill = st.showRadicalColor && radSet.has(i) ? radicalColor : mainColor;
+      solidPaths += `<path d="${strokes[i]}" fill="${fill}" />`;
+    }
+
+    let activeDefs = '';
+    let activeLayer = '';
+    let badgeLayer = '';
+
+    if (step >= 0 && step < total) {
+      const strokeD = strokes[step];
+      const med = medians[step];
+      const isRad = st.showRadicalColor && radSet.has(step);
+      const curColor = isRad ? radicalColor : activeColor;
+
+      if (st.playing && Array.isArray(med) && med.length >= 2) {
+        const medD = medianPointsToPathD(med);
+        const mLen = computePolylineLength(med) + 180;
+        const offset = Math.max(0, mLen * (1 - activeProgress));
+        activeDefs = `<clipPath id="dict-st-clip-cur"><path d="${strokeD}" /></clipPath>`;
+        activeLayer = `
+          <g clip-path="url(#dict-st-clip-cur)">
+            <path id="dict-stroke-active-median" d="${medD}" fill="none" stroke="${curColor}"
+              stroke-width="170" stroke-linecap="round" stroke-linejoin="round"
+              stroke-dasharray="${mLen}" stroke-dashoffset="${offset}" data-mlen="${mLen}" />
+          </g>
+        `;
+      } else {
+        activeLayer = `<path d="${strokeD}" fill="${curColor}" />`;
+      }
+
+      // 시작점 번호 뱃지 (뒤집히지 않은 정방향 0..1024 좌표계에 표시)
+      if (Array.isArray(med) && med.length > 0) {
+        const sx = Math.max(76, Math.min(948, Math.round(41 + 0.92 * med[0][0])));
+        const sy = Math.max(76, Math.min(948, Math.round(869 - 0.92 * med[0][1])));
+        badgeLayer = `
+          <g>
+            <circle cx="${sx}" cy="${sy}" r="66" fill="${isRad ? '#ea580c' : '#0284c7'}" stroke="#ffffff" stroke-width="14" />
+            <text x="${sx}" y="${sy + 26}" text-anchor="middle" fill="#ffffff" font-size="76" font-weight="900" font-family="sans-serif">${step + 1}</text>
+          </g>
+        `;
+      }
+    }
+
+    box.innerHTML = `
+      <svg viewBox="0 0 1024 1024" class="w-full h-full block" role="img" aria-label="${escapeHtml(st.char)} 필순 애니메이션">
+        <defs>${activeDefs}</defs>
+        <rect x="0" y="0" width="1024" height="1024" fill="${bg}" />
+        <line x1="512" y1="24" x2="512" y2="1000" stroke="${gridColor}" stroke-width="8" stroke-dasharray="26 24" />
+        <line x1="24" y1="512" x2="1000" y2="512" stroke="${gridColor}" stroke-width="8" stroke-dasharray="26 24" />
+        <g transform="translate(41, 869) scale(0.92, -0.92)">
+          ${ghostPaths}
+          ${solidPaths}
+          ${activeLayer}
+        </g>
+        ${badgeLayer}
+      </svg>
+    `;
+    renderStrokeAnimControlsState();
+  }
+
+  function startStrokePlayback(fromIndex = 0) {
+    const st = strokeAnimState;
+    if (st.status !== 'ready' || !st.data || !st.data.strokes.length) return;
+    stopStrokeAnimation();
+
+    const total = st.data.strokes.length;
+    st.playing = true;
+    st.stepIndex = Math.max(0, Math.min(total - 1, fromIndex));
+    st.strokeStartTs = performance.now();
+    renderStrokeAnimSvg(0);
+
+    const tick = (now) => {
+      if (!st.playing || !miniDictOpen || st.status !== 'ready' || !st.data) {
+        stopStrokeAnimation();
+        return;
+      }
+      const strokeDuration = st.speed === 'slow' ? 760 : 420;
+      const pauseDuration = st.speed === 'slow' ? 220 : 120;
+      const elapsed = now - st.strokeStartTs;
+
+      if (elapsed < strokeDuration) {
+        const t = Math.min(1, elapsed / strokeDuration);
+        const eased = 1 - Math.pow(1 - t, 2);
+        const pathEl = document.getElementById('dict-stroke-active-median');
+        if (pathEl) {
+          const mLen = Number(pathEl.dataset.mlen || 600);
+          pathEl.setAttribute('stroke-dashoffset', String(Math.max(0, mLen * (1 - eased))));
+        }
+        st.rafId = requestAnimationFrame(tick);
+        return;
+      }
+
+      if (elapsed < strokeDuration + pauseDuration) {
+        const pathEl = document.getElementById('dict-stroke-active-median');
+        if (pathEl) pathEl.setAttribute('stroke-dashoffset', '0');
+        st.rafId = requestAnimationFrame(tick);
+        return;
+      }
+
+      // 다음 획으로 진행
+      if (st.stepIndex + 1 < total) {
+        st.stepIndex += 1;
+        st.strokeStartTs = now;
+        renderStrokeAnimSvg(0);
+        st.rafId = requestAnimationFrame(tick);
+      } else {
+        // 마지막 획 완료 → 전체 완성 표시 후 멈춤
+        st.playing = false;
+        st.rafId = null;
+        st.stepIndex = -1;
+        renderStrokeAnimSvg(1);
+      }
+    };
+
+    st.rafId = requestAnimationFrame(tick);
+  }
+
+  async function loadAndPlayStrokeOrder(ch, autoPlay = true) {
+    const norm = normalizeHanjaChar(ch);
+    if (!norm) return;
+    stopStrokeAnimation();
+
+    const reqId = ++strokeAnimState.reqId;
+    strokeAnimState.char = norm;
+    strokeAnimState.stepIndex = -1;
+
+    if (strokeDataCache.has(norm)) {
+      strokeAnimState.status = 'ready';
+      strokeAnimState.data = strokeDataCache.get(norm);
+      updateStrokeHeaderMetaBadges();
+      if (autoPlay) startStrokePlayback(0);
+      else renderStrokeAnimSvg(1);
+      return;
+    }
+
+    strokeAnimState.status = 'loading';
+    strokeAnimState.data = null;
+    renderStrokeAnimSvg(0);
+
+    const res = await fetchStrokeOrderData(norm);
+    if (reqId !== strokeAnimState.reqId || !miniDictOpen) return;
+
+    if (res.status === 'ok' && res.data) {
+      strokeAnimState.status = 'ready';
+      strokeAnimState.data = res.data;
+      updateStrokeHeaderMetaBadges();
+      if (autoPlay) startStrokePlayback(0);
+      else renderStrokeAnimSvg(1);
+    } else {
+      strokeAnimState.status = res.status;
+      strokeAnimState.data = null;
+      renderStrokeAnimSvg(0);
+    }
+  }
+
   function renderHanjaTracePadHtml(ch) {
     const clean = normalizeHanjaChar(ch);
     const hanjas = extractHanjaChars(clean);
@@ -1346,6 +1743,7 @@
     const grades = getDaehanHanjaGrades(targetChar);
     const primaryGrade = grades[0] || '';
     const gradeVariant = getDaehanGradeVariant(primaryGrade);
+    const radInfo = getHanjaRadicalAndStrokes(targetChar);
 
     if (traceActiveChar !== targetChar) {
       traceActiveChar = targetChar;
@@ -1353,47 +1751,90 @@
     }
 
     return `
-      <div class="dict-trace-panel p-4 rounded-2xl border-2">
-        <div class="flex items-center justify-between flex-wrap gap-2 mb-3">
-          <div class="flex items-center gap-2 flex-wrap">
-            <span class="dict-badge dict-badge-${gradeVariant} px-3.5 py-1 rounded-full text-sm sm:text-base font-extrabold shadow-sm">
-              🏮 ${grades.length ? `대한검정회 ${escapeHtml(grades.join(' · '))}` : '급수 외'}
-            </span>
-            <span class="dict-text-main text-base sm:text-lg font-extrabold">${escapeHtml(targetChar)}${huneum ? ` (${escapeHtml(huneum)})` : ''}</span>
-            <span class="dict-text-muted text-xs font-extrabold">· ✍️ 따라쓰기</span>
+      <div class="dict-trace-panel p-4 rounded-2xl border-2" data-practice-char="${escapeHtml(targetChar)}">
+        <div class="flex items-start justify-between flex-wrap gap-2 mb-3">
+          <div class="space-y-1.5">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="dict-badge dict-badge-${gradeVariant} px-3.5 py-1 rounded-full text-sm sm:text-base font-extrabold shadow-sm">
+                🏮 ${grades.length ? `대한검정회 ${escapeHtml(grades.join(' · '))}` : '급수 외'}
+              </span>
+              <span class="dict-text-main text-lg sm:text-xl font-extrabold">${escapeHtml(targetChar)}${huneum ? ` (${escapeHtml(huneum)})` : ''}</span>
+            </div>
+            <div class="flex items-center gap-1.5 flex-wrap">
+              ${radInfo.radicalName ? `
+                <span class="dict-badge dict-badge-amber px-2.5 py-0.5 rounded-lg text-xs font-extrabold">
+                  🧩 부수: ${escapeHtml(radInfo.radicalName)}${radInfo.isSelfRadical ? ' · 제부수' : ''}
+                </span>
+              ` : ''}
+              <span id="dict-trace-total-strokes-badge" class="dict-badge dict-badge-sky px-2.5 py-0.5 rounded-lg text-xs font-extrabold ${radInfo.strokes > 0 ? '' : 'hidden'}">
+                ✏️ 총 ${radInfo.strokes}획
+              </span>
+            </div>
           </div>
           ${huneum ? `
             <button type="button" data-dict-action="speak-ko" data-word="${escapeHtml(huneum)}"
-              class="dict-pill dict-pill-teal px-2.5 py-1 rounded-lg text-xs font-extrabold cursor-pointer">
+              class="dict-pill dict-pill-teal px-3 py-1.5 rounded-xl text-xs font-extrabold cursor-pointer shrink-0">
               🔊 훈음 듣기
             </button>
           ` : ''}
         </div>
 
-        <div class="flex flex-col sm:flex-row items-center gap-4">
-          <div class="relative shrink-0">
-            <canvas id="dict-hanja-trace-canvas" width="216" height="216" data-char="${escapeHtml(targetChar)}"
-              class="dict-trace-canvas rounded-2xl border-2 cursor-crosshair block"
-              style="width:216px;height:216px;touch-action:none;"></canvas>
-          </div>
-          <div class="flex-1 w-full space-y-2.5 text-center sm:text-left">
-            <p class="dict-text-body text-xs font-bold leading-relaxed">
-              연한 한자 본보기 위에 손가락이나 펜으로 <b>2~3번</b> 직접 따라 써 보세요! 손으로 써보면 기억에 훨씬 오래 남아요.
-            </p>
-            <div class="dict-text-muted text-xs font-extrabold">
-              연습 획수: <span id="dict-trace-stroke-count" class="dict-sub-text">${traceStrokes.length}</span>획
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 items-start">
+          <!-- 왼쪽: ▶ 필순 애니메이션 & 부수 색칠 보기 -->
+          <div class="dict-online-inner p-3 rounded-2xl border flex flex-col items-center gap-2.5">
+            <div class="w-full flex items-center justify-between gap-1">
+              <span class="dict-text-main text-xs font-extrabold">🎬 쓰는 순서 (필순)</span>
+              <span id="dict-stroke-step-label" class="dict-sub-text text-[11px] font-extrabold">준비 중...</span>
             </div>
-            <div class="flex items-center justify-center sm:justify-start gap-1.5 flex-wrap">
+            <div id="dict-stroke-anim-stage"
+              class="dict-trace-canvas rounded-2xl border-2 overflow-hidden shrink-0"
+              style="width:204px;height:204px;"></div>
+            <div class="w-full flex items-center justify-center gap-1.5 flex-wrap">
+              <button type="button" id="dict-stroke-play-btn" data-dict-action="stroke-play-toggle"
+                class="px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-extrabold shadow-sm cursor-pointer">
+                ▶ 필순 재생
+              </button>
+              <button type="button" data-dict-action="stroke-prev" title="이전 획 보기"
+                class="dict-btn-neutral px-2.5 py-1.5 rounded-xl border text-xs font-extrabold cursor-pointer">
+                ◀ 획
+              </button>
+              <button type="button" data-dict-action="stroke-next" title="다음 획 보기"
+                class="dict-btn-neutral px-2.5 py-1.5 rounded-xl border text-xs font-extrabold cursor-pointer">
+                획 ▶
+              </button>
+              <button type="button" id="dict-stroke-speed-btn" data-dict-action="stroke-speed-toggle"
+                class="dict-btn-neutral px-2.5 py-1.5 rounded-xl border text-xs font-extrabold cursor-pointer">
+                ${strokeAnimState.speed === 'slow' ? '🐢 천천히' : '🐇 보통'}
+              </button>
+              <button type="button" id="dict-stroke-rad-btn" data-dict-action="stroke-radical-toggle"
+                class="px-2.5 py-1.5 rounded-xl border text-xs font-extrabold cursor-pointer ${strokeAnimState.showRadicalColor ? 'bg-orange-500 border-orange-500 text-white shadow-sm' : 'dict-btn-neutral'}">
+                ${strokeAnimState.showRadicalColor ? '🎨 부수 색칠 ON' : '🎨 부수 색칠 OFF'}
+              </button>
+            </div>
+          </div>
+
+          <!-- 오른쪽: ✍️ 자유 따라쓰기 연습장 -->
+          <div class="dict-online-inner p-3 rounded-2xl border flex flex-col items-center gap-2.5">
+            <div class="w-full flex items-center justify-between gap-1">
+              <span class="dict-text-main text-xs font-extrabold">✍️ 자유 따라쓰기</span>
+              <span class="dict-text-muted text-[11px] font-extrabold">
+                연습 <span id="dict-trace-stroke-count" class="dict-sub-text">${traceStrokes.length}</span>획<span id="dict-trace-goal-strokes">${radInfo.strokes > 0 ? ` / 총 ${radInfo.strokes}획` : ''}</span>
+              </span>
+            </div>
+            <canvas id="dict-hanja-trace-canvas" width="204" height="204" data-char="${escapeHtml(targetChar)}"
+              class="dict-trace-canvas rounded-2xl border-2 cursor-crosshair block shrink-0"
+              style="width:204px;height:204px;touch-action:none;"></canvas>
+            <div class="w-full flex items-center justify-center gap-1.5 flex-wrap">
               <button type="button" data-dict-action="trace-undo"
-                class="dict-btn-neutral px-3 py-1.5 rounded-xl border text-xs font-extrabold cursor-pointer">
+                class="dict-btn-neutral px-2.5 py-1.5 rounded-xl border text-xs font-extrabold cursor-pointer">
                 ↩️ 한 획 지우기
               </button>
               <button type="button" data-dict-action="trace-clear"
-                class="dict-btn-neutral px-3 py-1.5 rounded-xl border text-xs font-extrabold cursor-pointer">
+                class="dict-btn-neutral px-2.5 py-1.5 rounded-xl border text-xs font-extrabold cursor-pointer">
                 🧹 모두 지우기
               </button>
               <button type="button" data-dict-action="trace-toggle-guide"
-                class="px-3 py-1.5 rounded-xl border text-xs font-extrabold cursor-pointer ${traceGuideOn ? 'bg-amber-500 border-amber-500 text-white' : 'dict-btn-neutral'}">
+                class="px-2.5 py-1.5 rounded-xl border text-xs font-extrabold cursor-pointer ${traceGuideOn ? 'bg-amber-500 border-amber-500 text-white' : 'dict-btn-neutral'}">
                 ${traceGuideOn ? '👻 본보기 ON' : '👻 본보기 OFF'}
               </button>
             </div>
@@ -1409,7 +1850,7 @@
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    const cssSize = 216;
+    const cssSize = 204;
     const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
     if (canvas.width !== Math.round(cssSize * dpr)) {
       canvas.width = Math.round(cssSize * dpr);
@@ -1423,11 +1864,9 @@
     const guideColor = isDark ? 'rgba(254, 240, 138, 0.22)' : 'rgba(148, 163, 184, 0.34)';
     const inkColor = isDark ? '#38bdf8' : '#0f172a';
 
-    // 배경
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, cssSize, cssSize);
 
-    // 田 격자 가이드
     ctx.save();
     ctx.strokeStyle = gridColor;
     ctx.lineWidth = 1.2;
@@ -1440,22 +1879,20 @@
     ctx.stroke();
     ctx.restore();
 
-    // 연한 한자 본보기 워터마크
     const targetChar = canvas.dataset.char || '';
     if (traceGuideOn && targetChar) {
       ctx.save();
       ctx.fillStyle = guideColor;
-      ctx.font = 'bold 148px "Noto Serif KR", "Batang", "Malgun Gothic", serif';
+      ctx.font = 'bold 142px "Noto Serif KR", "Batang", "Malgun Gothic", serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(targetChar, cssSize / 2, cssSize / 2 + 8);
       ctx.restore();
     }
 
-    // 사용자가 그린 획들
     ctx.save();
     ctx.strokeStyle = inkColor;
-    ctx.lineWidth = 7;
+    ctx.lineWidth = 6.5;
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
     for (const stroke of traceStrokes) {
@@ -1477,48 +1914,62 @@
     if (cntEl) cntEl.textContent = String(traceStrokes.length);
   }
 
-  function initTraceCanvasEvents() {
+  function initTraceCanvasEvents(autoPlayStroke = true) {
     const canvas = document.getElementById('dict-hanja-trace-canvas');
-    if (!canvas) return;
-    redrawTraceCanvas();
-    if (canvas._traceBound) return;
-    canvas._traceBound = true;
-
-    let drawing = false;
-    let activeStroke = null;
-
-    const getPos = (e) => {
-      const rect = canvas.getBoundingClientRect();
-      return {
-        x: ((e.clientX - rect.left) / rect.width) * 216,
-        y: ((e.clientY - rect.top) / rect.height) * 216,
-      };
-    };
-
-    canvas.addEventListener('pointerdown', (e) => {
-      e.preventDefault();
-      drawing = true;
-      try { canvas.setPointerCapture(e.pointerId); } catch {}
-      const pt = getPos(e);
-      activeStroke = [pt];
-      traceStrokes.push(activeStroke);
+    if (canvas) {
       redrawTraceCanvas();
-    });
+      if (!canvas._traceBound) {
+        canvas._traceBound = true;
+        let drawing = false;
+        let activeStroke = null;
 
-    canvas.addEventListener('pointermove', (e) => {
-      if (!drawing || !activeStroke) return;
-      e.preventDefault();
-      activeStroke.push(getPos(e));
-      redrawTraceCanvas();
-    });
+        const getPos = (e) => {
+          const rect = canvas.getBoundingClientRect();
+          return {
+            x: ((e.clientX - rect.left) / rect.width) * 204,
+            y: ((e.clientY - rect.top) / rect.height) * 204,
+          };
+        };
 
-    const finishStroke = () => {
-      drawing = false;
-      activeStroke = null;
-    };
-    canvas.addEventListener('pointerup', finishStroke);
-    canvas.addEventListener('pointercancel', finishStroke);
-    canvas.addEventListener('pointerleave', finishStroke);
+        canvas.addEventListener('pointerdown', (e) => {
+          e.preventDefault();
+          drawing = true;
+          try { canvas.setPointerCapture(e.pointerId); } catch {}
+          const pt = getPos(e);
+          activeStroke = [pt];
+          traceStrokes.push(activeStroke);
+          redrawTraceCanvas();
+        });
+
+        canvas.addEventListener('pointermove', (e) => {
+          if (!drawing || !activeStroke) return;
+          e.preventDefault();
+          activeStroke.push(getPos(e));
+          redrawTraceCanvas();
+        });
+
+        const finishStroke = () => {
+          drawing = false;
+          activeStroke = null;
+        };
+        canvas.addEventListener('pointerup', finishStroke);
+        canvas.addEventListener('pointercancel', finishStroke);
+        canvas.addEventListener('pointerleave', finishStroke);
+      }
+
+      const targetChar = canvas.dataset.char || '';
+      if (targetChar) {
+        if (strokeAnimState.char === targetChar && strokeAnimState.status === 'ready') {
+          updateStrokeHeaderMetaBadges();
+          if (autoPlayStroke) startStrokePlayback(0);
+          else renderStrokeAnimSvg(1);
+        } else {
+          loadAndPlayStrokeOrder(targetChar, autoPlayStroke);
+        }
+      }
+    } else {
+      stopStrokeAnimation();
+    }
   }
 
   // ---------------------------------------------------------------------------
@@ -2577,6 +3028,7 @@
 
   function closeMiniDictionary() {
     miniDictOpen = false;
+    stopStrokeAnimation();
     const el = document.getElementById('seojin-mini-dict-modal');
     if (el) {
       el.classList.add('hidden');
@@ -2682,6 +3134,59 @@
         if (area) area.innerHTML = renderMainDictResultsInnerHtml();
         break;
       }
+      case 'stroke-play-toggle': {
+        if (strokeAnimState.playing) {
+          stopStrokeAnimation();
+          renderStrokeAnimSvg(1);
+        } else if (strokeAnimState.status === 'ready' && strokeAnimState.data) {
+          const nextStart = strokeAnimState.stepIndex >= 0 && strokeAnimState.stepIndex < strokeAnimState.data.strokes.length - 1
+            ? strokeAnimState.stepIndex
+            : 0;
+          startStrokePlayback(nextStart);
+        }
+        break;
+      }
+      case 'stroke-prev': {
+        if (strokeAnimState.status === 'ready' && strokeAnimState.data) {
+          stopStrokeAnimation();
+          const total = strokeAnimState.data.strokes.length;
+          if (strokeAnimState.stepIndex < 0) strokeAnimState.stepIndex = total - 1;
+          else if (strokeAnimState.stepIndex > 0) strokeAnimState.stepIndex -= 1;
+          else strokeAnimState.stepIndex = -1;
+          renderStrokeAnimSvg(1);
+        }
+        break;
+      }
+      case 'stroke-next': {
+        if (strokeAnimState.status === 'ready' && strokeAnimState.data) {
+          stopStrokeAnimation();
+          const total = strokeAnimState.data.strokes.length;
+          if (strokeAnimState.stepIndex < 0) strokeAnimState.stepIndex = 0;
+          else if (strokeAnimState.stepIndex + 1 < total) strokeAnimState.stepIndex += 1;
+          else strokeAnimState.stepIndex = -1;
+          renderStrokeAnimSvg(1);
+        }
+        break;
+      }
+      case 'stroke-speed-toggle': {
+        strokeAnimState.speed = strokeAnimState.speed === 'slow' ? 'normal' : 'slow';
+        renderStrokeAnimControlsState();
+        break;
+      }
+      case 'stroke-radical-toggle': {
+        if (strokeAnimState.data && strokeAnimState.data.radStrokes && strokeAnimState.data.radStrokes.length > 0) {
+          strokeAnimState.showRadicalColor = !strokeAnimState.showRadicalColor;
+          if (!strokeAnimState.playing) renderStrokeAnimSvg(1);
+          else renderStrokeAnimControlsState();
+        }
+        break;
+      }
+      case 'stroke-retry': {
+        if (strokeAnimState.char) {
+          loadAndPlayStrokeOrder(strokeAnimState.char, true);
+        }
+        break;
+      }
       case 'trace-undo': {
         if (traceStrokes.length > 0) {
           traceStrokes.pop();
@@ -2738,7 +3243,7 @@
           const area = document.getElementById('mini-dict-results-area');
           if (area) {
             area.innerHTML = renderMiniResultsInnerHtml();
-            initTraceCanvasEvents();
+            initTraceCanvasEvents(false);
           }
         } else if (typeof currentTab !== 'undefined' && currentTab === 'dictionary') {
           const root = document.getElementById('main-stage');
