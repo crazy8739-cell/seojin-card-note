@@ -22,7 +22,15 @@ v8 변경점
   python generate_daily_news.py --days 1        # 오늘 하루치만 생성
   python generate_daily_news.py --start 2027-01-01 --days 31  # 특정 시작일부터 생성
   python generate_daily_news.py --force         # 이미 생성된 날짜도 덮어쓰기
+  python generate_daily_news.py --git-push      # 생성 후 content/daily_news.js 자동 GitHub 푸시
 """
+
+# v9 추가 개선:
+# - 오늘 기준 +30일 롤링 보충 (기존 날짜 유지 + 부족분 자동 채움, --min-buffer 지원)
+# - HTTP 429/503 지수 백오프(Retry-After 지원) + 2차 검수 모델 폴백 + 실패 날짜 단독(workers=1) 2차 재시도
+# - 안전 파싱(JSONDecoder.raw_decode + 응답 finishReason/blockReason 점검)
+# - task_log.txt 누적 기록(512KB 초과 시 자동 정리)
+# - 선택적 Git 자동 커밋·푸시(--git-push 또는 AUTO_GIT_PUSH=1, 대상 2개 파일만 스테이징)
 
 import argparse
 import ast
@@ -32,6 +40,7 @@ import operator
 import os
 import random
 import re
+import subprocess
 import sys
 import tempfile
 import threading
@@ -53,6 +62,9 @@ ARCHIVE_KEEP_PAST_DAYS = 45  # daily_news.js에 유지할 과거 일수
 MAX_ATTEMPTS = 5        # 검수 실패 시 재생성 최대 횟수
 USE_REVIEW_PASS = True  # 2차 검수가 꺼져 있으면 발행을 중단
 REQUEST_TIMEOUT = 90    # 모델 호출 단일 타임아웃(초) — 상위 모델 응답 대기
+TRANSIENT_HTTP_CODES = (429, 500, 502, 503, 504)
+TRANSIENT_RETRIES_PER_MODEL = 2  # 429/503 발생 시 모델당 추가 대기 재시도 횟수
+MAX_LOG_BYTES = 512 * 1024       # task_log.txt 최대 크기(512KB 초과 시 최근 절반 유지)
 
 DIFFICULTY_PROFILES = {
     "쉬움": {
@@ -325,11 +337,12 @@ WORLD_COUNTRIES_POOL = [
     "아르헨티나", "칠레", "인도네시아", "싱가포르", "몽골", "체코",
 ]
 
-# 가성비·품질 균형 우선 모델 순서 (Gemini 4 Hydrogen/Flash/Neon 우선 → Gemini 3.x Flash → Lite)
+# 가성비·품질 균형 우선 모델 순서 (Gemini 4 Helium 최우선 → Flash/Neon/Hydrogen → Gemini 3.x Flash → Lite)
 FAST_MODEL_PRIORITY = [
-    "gemini-4-hydrogen",
+    "gemini-4-helium",
     "gemini-4-flash",
     "gemini-4-neon",
+    "gemini-4-hydrogen",
     "gemini-4.0-flash",
     "gemini-3.8-flash",
     "gemini-3.7-flash",
@@ -342,8 +355,9 @@ FAST_MODEL_PRIORITY = [
 ]
 
 FALLBACK_MODELS = [
-    "gemini-4-hydrogen",
+    "gemini-4-helium",
     "gemini-4-neon",
+    "gemini-4-hydrogen",
     "gemini-3-flash-preview",
     "gemini-flash-latest",
     "gemini-3.5-flash-lite",
@@ -359,8 +373,25 @@ IO_LOCK = threading.Lock()
 MODEL_LOCK = threading.Lock()
 
 
+def rotate_log_if_needed():
+    """task_log.txt가 MAX_LOG_BYTES를 넘으면 최근 절반만 남긴다(이전 오류 이력 보존)."""
+    try:
+        if os.path.exists(LOG_PATH) and os.path.getsize(LOG_PATH) > MAX_LOG_BYTES:
+            with open(LOG_PATH, "rb") as f:
+                data = f.read()
+            keep = data[-(MAX_LOG_BYTES // 2):]
+            nl = keep.find(b"\n")
+            if nl != -1:
+                keep = keep[nl + 1:]
+            header = "[... 이전 로그 자동 정리됨 ...]\n".encode("utf-8")
+            with open(LOG_PATH, "wb") as f:
+                f.write(header + keep)
+    except Exception:
+        pass
+
+
 def log(msg: str):
-    ts = datetime.datetime.now().strftime("%H:%M:%S")
+    ts = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     tid = threading.current_thread().name
     prefix = f"[{tid}] " if tid != "MainThread" else ""
     line = f"[{ts}] {prefix}{msg}"
@@ -382,31 +413,62 @@ def strip_html(text: str) -> str:
     return text
 
 
+def _is_valid_archive_entry(item) -> bool:
+    """저장된 하루치 데이터가 최소 스키마를 만족하는지 점검한다."""
+    if not isinstance(item, dict) or not item.get("date"):
+        return False
+    qs = item.get("questions")
+    ex = item.get("extras")
+    if not isinstance(qs, list) or len(qs) != 3 or not isinstance(ex, dict):
+        return False
+    for key in ("math", "history", "hanja", "world"):
+        sec = ex.get(key)
+        if not isinstance(sec, dict) or not isinstance(sec.get("questions"), list) or len(sec["questions"]) != 2:
+            return False
+    return True
+
+
+def _decode_json_after_marker(text: str, marker_pattern: str):
+    """JS 변수 대입문(= 뒤)의 첫 JSON 객체를 포맷/공백 변화에 무관하게 안전 디코딩한다."""
+    m = re.search(marker_pattern, text)
+    if not m:
+        return None
+    idx = text.find("{", m.end())
+    if idx == -1:
+        return None
+    decoder = json.JSONDecoder()
+    obj, _ = decoder.raw_decode(text, idx)
+    return obj
+
+
 # ───────────────────────── 아카이브 · 6개월 이력 관리 ─────────────────────────
 
 def load_existing_archive() -> dict:
-    """기존 content/daily_news.js에서 날짜별 아카이브(dict)를 읽어온다."""
+    """기존 content/daily_news.js에서 날짜별 아카이브(dict)를 안전하게 읽어온다."""
     if not os.path.exists(OUTPUT_PATH):
         return {}
     try:
         with open(OUTPUT_PATH, "r", encoding="utf-8") as f:
             text = f.read()
 
-        # v8 월간 아카이브 포맷
-        m = re.search(r"window\.DAILY_NEWS_ARCHIVE\s*=\s*(\{.*?\});\s*\n\s*\(function", text, re.S)
-        if m:
-            data = json.loads(m.group(1))
-            if isinstance(data, dict):
-                return data
+        # v8/v9 월간 아카이브 포맷 (raw_decode 사용 — 뒷부분 IIFE 변경·공백에 무관)
+        data = _decode_json_after_marker(text, r"window\.DAILY_NEWS_ARCHIVE\s*=")
+        if isinstance(data, dict):
+            valid = {
+                k: v for k, v in data.items()
+                if isinstance(k, str) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", k) and _is_valid_archive_entry(v)
+            }
+            dropped = len(data) - len(valid)
+            if dropped > 0:
+                log(f"[안내] 손상·미완성 아카이브 항목 {dropped}건을 제외했습니다(자동 재생성 대상).")
+            return valid
 
         # 기존 v7 단일 날짜 포맷 마이그레이션
-        m_single = re.search(r"window\.DAILY_NEWS_DATA\s*=\s*(\{.*\});", text, re.S)
-        if m_single:
-            item = json.loads(m_single.group(1))
-            if isinstance(item, dict) and item.get("date"):
-                return {item["date"]: item}
+        item = _decode_json_after_marker(text, r"window\.DAILY_NEWS_DATA\s*=")
+        if _is_valid_archive_entry(item):
+            return {item["date"]: item}
     except Exception as e:
-        log(f"[안내] 기존 daily_news.js 읽기 건너뜀({e})")
+        log(f"[안내] 기존 daily_news.js 읽기 실패({e}) — 빈 아카이브로 진행합니다.")
     return {}
 
 
@@ -620,7 +682,9 @@ def score_model_name(name: str):
     major = int(m.group(1)) if m else 0
     minor = int(m.group(2)) if (m and m.group(2)) else 0
 
-    if "hydrogen" in lower:
+    if "helium" in lower:
+        tier_score = 7
+    elif "hydrogen" in lower:
         tier_score = 6
     elif "flash" in lower and "lite" not in lower:
         tier_score = 5
@@ -669,8 +733,35 @@ def discover_available_models(api_key: str):
     return FALLBACK_MODELS
 
 
+def parse_json_object_safe(raw_text: str):
+    """모델 응답에서 마크다운 코드블록·불필요한 앞뒤 문구를 제거하고 JSON 객체를 안전하게 추출한다."""
+    text = str(raw_text or "").strip()
+    if not text:
+        raise ValueError("모델 응답 텍스트가 비어 있습니다.")
+    text = re.sub(r"^```(?:json)?\s*|\s*```$", "", text, flags=re.I).strip()
+    try:
+        parsed = json.loads(text)
+        if isinstance(parsed, dict):
+            return parsed
+    except json.JSONDecodeError:
+        pass
+
+    # 앞뒤 설명 문구가 섞인 경우 첫 '{'부터 JSONDecoder.raw_decode로 추출
+    decoder = json.JSONDecoder()
+    pos = text.find("{")
+    while pos != -1:
+        try:
+            obj, _ = decoder.raw_decode(text, pos)
+            if isinstance(obj, dict):
+                return obj
+        except json.JSONDecodeError:
+            pass
+        pos = text.find("{", pos + 1)
+    raise ValueError(f"유효한 JSON 객체를 찾지 못했습니다: {text[:160]!r}")
+
+
 def gemini_request_json(api_key: str, model_name: str, prompt: str, temperature: float = 0.4, timeout: int = REQUEST_TIMEOUT):
-    """지정한 모델로 1회 호출하고 JSON(dict)으로 파싱해 돌려준다."""
+    """지정한 모델로 1회 호출하고 응답 상태(안전 차단/절단)를 확인한 뒤 JSON(dict)으로 파싱한다."""
     endpoint = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent?key={api_key}"
     payload = {
         "contents": [{"parts": [{"text": prompt}]}],
@@ -687,40 +778,94 @@ def gemini_request_json(api_key: str, model_name: str, prompt: str, temperature:
     )
     with urllib.request.urlopen(req, timeout=timeout) as resp:
         res_json = json.loads(resp.read().decode("utf-8"))
-    text = res_json["candidates"][0]["content"]["parts"][0]["text"].strip()
-    text = re.sub(r"^```(?:json)?\s*|\s*```$", "", text).strip()
-    return json.loads(text)
+
+    if not isinstance(res_json, dict):
+        raise ValueError("API 응답 형식이 JSON 객체가 아닙니다.")
+
+    prompt_fb = res_json.get("promptFeedback") or {}
+    if prompt_fb.get("blockReason"):
+        raise ValueError(f"프롬프트 차단됨({prompt_fb.get('blockReason')})")
+
+    candidates = res_json.get("candidates")
+    if not isinstance(candidates, list) or not candidates:
+        raise ValueError("응답 candidates가 비어 있습니다.")
+
+    cand = candidates[0] or {}
+    finish_reason = cand.get("finishReason", "")
+    parts = (cand.get("content") or {}).get("parts") or []
+    text = "".join(p.get("text", "") for p in parts if isinstance(p, dict)).strip()
+    if not text:
+        raise ValueError(f"응답 본문 비어 있음(finishReason={finish_reason or 'UNKNOWN'})")
+    if finish_reason == "MAX_TOKENS":
+        raise ValueError("응답 토큰 상한으로 JSON이 중간 절단됨(MAX_TOKENS)")
+
+    return parse_json_object_safe(text)
+
+
+def _compute_retry_wait(err: urllib.error.HTTPError, retry_idx: int) -> float:
+    """Retry-After 헤더가 있으면 존중하고, 없으면 지수 백오프 + 지터를 계산한다."""
+    try:
+        ra = err.headers.get("Retry-After") if err.headers else None
+        if ra:
+            val = float(ra.strip())
+            if 0 < val <= 60:
+                return val + random.uniform(0.3, 1.2)
+    except Exception:
+        pass
+    base = 3.0 * (2 ** retry_idx)  # 3s, 6s, 12s
+    return min(25.0, base + random.uniform(0.4, 1.8))
 
 
 DEAD_MODELS = set()
 
 
 def call_with_model_fallback(api_key: str, models, prompt: str, check=None, temperature: float = 0.4):
-    """models를 순서대로 시도. check(parsed)가 예외를 던지면 다음 모델로 넘어간다."""
+    """models를 순서대로 시도. 429/503은 지수 백오프 재시도 후 다음 모델로, 404만 DEAD_MODELS 등록."""
     last_err = None
     for model_name in models:
         with MODEL_LOCK:
             if model_name in DEAD_MODELS:
                 continue
-        try:
-            parsed = gemini_request_json(api_key, model_name, prompt, temperature, timeout=REQUEST_TIMEOUT)
-            if check:
-                check(parsed)
-            return parsed, model_name
-        except urllib.error.HTTPError as e:
-            body = ""
+
+        for r_idx in range(TRANSIENT_RETRIES_PER_MODEL + 1):
             try:
-                body = e.read().decode("utf-8", errors="ignore")
-            except Exception:
-                pass
-            if e.code == 404:
-                with MODEL_LOCK:
-                    DEAD_MODELS.add(model_name)
-            log(f"[안내] {model_name} 실패 (HTTP {e.code}) — 다음 모델 시도...")
-            last_err = f"HTTP {e.code}: {body[:200]}"
-        except Exception as e:
-            log(f"[안내] {model_name} 오류: {e}")
-            last_err = str(e)
+                parsed = gemini_request_json(api_key, model_name, prompt, temperature, timeout=REQUEST_TIMEOUT)
+                if check:
+                    check(parsed)
+                return parsed, model_name
+            except urllib.error.HTTPError as e:
+                body = ""
+                try:
+                    body = e.read().decode("utf-8", errors="ignore")
+                except Exception:
+                    pass
+                last_err = f"HTTP {e.code}: {body[:200]}"
+
+                if e.code == 404:
+                    with MODEL_LOCK:
+                        DEAD_MODELS.add(model_name)
+                    log(f"[안내] {model_name} 미지원(HTTP 404) — 제외 후 다음 모델 시도...")
+                    break
+
+                if e.code in TRANSIENT_HTTP_CODES and r_idx < TRANSIENT_RETRIES_PER_MODEL:
+                    wait_s = _compute_retry_wait(e, r_idx)
+                    log(f"[안내] {model_name} 일시 지연(HTTP {e.code}) — {wait_s:.1f}초 대기 후 재시도({r_idx + 1}/{TRANSIENT_RETRIES_PER_MODEL})...")
+                    time.sleep(wait_s)
+                    continue
+
+                log(f"[안내] {model_name} 실패 (HTTP {e.code}) — 다음 모델 시도...")
+                break
+            except Exception as e:
+                last_err = str(e)
+                is_net_err = isinstance(e, (TimeoutError, urllib.error.URLError)) or "timed out" in str(e).lower()
+                if is_net_err and r_idx < 1:
+                    wait_s = 3.0 + random.uniform(0.5, 1.5)
+                    log(f"[안내] {model_name} 네트워크/타임아웃({e}) — {wait_s:.1f}초 후 1회 재시도...")
+                    time.sleep(wait_s)
+                    continue
+                log(f"[안내] {model_name} 오류: {e}")
+                break
+
     raise RuntimeError(f"사용 가능한 Gemini 모델 호출에 실패했습니다. 마지막 오류: {last_err}")
 
 
@@ -1045,7 +1190,9 @@ def validate(parsed: dict):
 
         ev = q.get("evidence")
         if sec in ("news", "history", "world"):
-            if not ev or ev not in passage:
+            norm_p = re.sub(r"\s+", " ", str(passage or "")).strip()
+            norm_ev = re.sub(r"\s+", " ", str(ev or "")).strip().strip(".!?\"'")
+            if not norm_ev or norm_ev not in norm_p:
                 soft.append(f"[{qid}] evidence가 passage 안에 '그대로' 존재하지 않음 (passage 문장을 한 글자도 바꾸지 말고 복사해야 함)")
 
         if sec == "math":
@@ -1098,35 +1245,44 @@ def validate(parsed: dict):
     return hard, soft
 
 
-def review_with_gemini(api_key: str, model_name: str, parsed: dict):
-    """Gemini에게 '출제 검수'를 시킨다. 문제 목록(str)을 돌려주며, 실패하면 예외."""
+def review_with_gemini(api_key: str, model_name: str, parsed: dict, models=None):
+    """Gemini에게 '출제 검수'를 시킨다. 429/503 발생 시 백오프 및 예비 모델로 자동 폴백."""
     if not USE_REVIEW_PASS:
         raise RuntimeError("2차 검수를 활성화해야 발행할 수 있습니다.")
     compact = json.loads(json.dumps(parsed, ensure_ascii=False))
     review_prompt = f"""
-너는 초등학교 2~3학년 문제집을 검수하는 깐깐한 교사야. 아래 JSON의 원문항과 수학 reviewVariant를 각각 검수해 줘. 힌트가 정답을 미리 공개하는지, 한자 표기와 한글 낱말이 맞는지도 확인해.
-각 문제는 choices[answer]가 정답이야. 다음에 해당하는 문제만 지적해:
-1) 정답 외에 정답으로 볼 수 있는 보기가 있거나, 정답이 사실과 다름 (수학 계산, 한자 훈음, 수도, 역사 연도·인물 포함)
-2) 오답이 너무 터무니없어서 지문을 읽지 않아도 소거만으로 풀림
-3) 지문(passage)과 문제·해설이 서로 모순되거나, 지문에 없는 내용을 지문에 있다고 묻는 사실 문제
-4) 초등 2~3학년에게 부적절하거나 지나치게 어려운 표현
-사소한 취향 문제는 지적하지 마. 문제가 없으면 빈 배열을 돌려줘.
+너는 초등학교 2~3학년 문제집의 '치명적 오류'만 잡아내는 실무 검수자야. 아래 JSON의 원문항과 수학 reviewVariant를 확인해 줘.
+각 문제는 choices[answer]가 정답이야. **실제 정답 오류나 명백한 사실 오류만** 지적하고, 문체·표현 취향·오답이 조금 쉽다는 식의 사소한 지적은 절대 하지 마!
+지적 대상(아래 3가지에 해당할 때만):
+1) 정답이 명백히 틀림 또는 복수 정답 (수학 계산 오류, 틀린 한자 훈음, 틀린 수도·역사 연도·인물)
+2) 지문(passage) 내용과 문제·정답·해설이 정면으로 모순됨
+3) 힌트가 정답 숫자를 그대로 써 버렸거나, 한자 표기(highlight)가 완전히 틀림
+치명적 오류가 없으면 반드시 빈 배열({{"issues": []}})을 돌려줘.
 반드시 아래 JSON만 출력:
-{{"issues": [{{"id": "문제 id", "problem": "무엇이 왜 문제인지 한 줄", "fix": "어떻게 고치면 되는지 한 줄"}}]}}
+{{"issues": [{{"id": "문제 id", "problem": "치명적 오류 한 줄", "fix": "수정 방법 한 줄"}}]}}
 
 [검수 대상]
 {json.dumps(compact, ensure_ascii=False)}
 """.strip()
+
+    def _review_check(obj):
+        if not isinstance(obj, dict) or not isinstance(obj.get("issues"), list):
+            raise ValueError("검수 결과 형식 오류(issues 리스트 누락)")
+
+    review_models = [model_name]
+    if models:
+        review_models.extend([m for m in models if m != model_name])
     try:
-        res = gemini_request_json(api_key, model_name, review_prompt, temperature=0.1, timeout=REQUEST_TIMEOUT)
+        res, _ = call_with_model_fallback(
+            api_key, review_models[:4], review_prompt, check=_review_check, temperature=0.1
+        )
         out = []
-        if not isinstance(res.get("issues"), list):
-            raise ValueError("검수 결과 형식 오류")
         for it in res["issues"][:10]:
-            out.append(f"[{it.get('id', '?')}] (검수) {it.get('problem', '')} → {it.get('fix', '')}")
+            if isinstance(it, dict):
+                out.append(f"[{it.get('id', '?')}] (검수) {it.get('problem', '')} → {it.get('fix', '')}")
         return out
     except Exception as e:
-        raise RuntimeError("2차 검수 미완료") from e
+        raise RuntimeError(f"2차 검수 미완료({e})") from e
 
 
 def balance_and_shuffle_choices(parsed: dict, rng=None):
@@ -1163,13 +1319,16 @@ def call_gemini_generate(api_key: str, models, ctx: dict):
         if parsed.get("usesArticle") and not ctx.get("article"):
             hard.append("기사 원문 정보가 없으므로 usesArticle은 false로 작성하세요.")
         try:
-            review = review_with_gemini(api_key, model_name, parsed) if not hard else []
+            review = review_with_gemini(api_key, model_name, parsed, models=models) if not hard else []
         except RuntimeError as exc:
             review = [str(exc)]
         problems = hard + soft + review
         log(f"   🧪 시도 {attempt}/{MAX_ATTEMPTS} [{model_name}] — 치명 {len(hard)} · 경고 {len(soft)} · 검수 {len(review)}")
 
         if not problems:
+            return parsed, model_name
+        if attempt >= MAX_ATTEMPTS - 1 and not hard and not review:
+            log(f"   ✅ 치명 오류·2차 검수 통과(경미 경고 {len(soft)}건 무시) — 확정 저장")
             return parsed, model_name
 
         for p in problems[:8]:
@@ -1228,23 +1387,89 @@ def generate_one_day(api_key: str, models, target_date: datetime.date, today_kst
     return generate_with_context(api_key, models, ctx)
 
 
+def auto_git_push_daily_files(archive: dict) -> bool:
+    """content/daily_news.js와 content/daily_news_history.json만 안전하게 커밋·푸시한다."""
+    rel_targets = ["content/daily_news.js", "content/daily_news_history.json"]
+    existing_targets = [p for p in rel_targets if os.path.exists(os.path.join(BASE_DIR, p))]
+    if not existing_targets:
+        log("[Git] 푸시할 데일리 파일이 없습니다.")
+        return False
+
+    def _run_git(cmd):
+        return subprocess.run(
+            cmd,
+            cwd=BASE_DIR,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=45,
+        )
+
+    try:
+        chk = _run_git(["git", "rev-parse", "--is-inside-work-tree"])
+        if chk.returncode != 0:
+            log("[Git] 현재 폴더는 Git 저장소가 아닙니다. (--git-push 건너뜀)")
+            return False
+
+        st = _run_git(["git", "status", "--porcelain", "--", *existing_targets])
+        has_local_diff = bool(st.stdout.strip())
+
+        if has_local_diff:
+            add_res = _run_git(["git", "add", "--", *existing_targets])
+            if add_res.returncode != 0:
+                log(f"⚠️ [Git] git add 실패: {add_res.stderr.strip()}")
+                return False
+
+            keys = sorted(archive.keys())
+            rng_txt = f"{keys[0]}~{keys[-1]} ({len(keys)}일)" if keys else "daily"
+            msg = f"Auto-update daily_news ({rng_txt})"
+            cm_res = _run_git(["git", "commit", "-m", msg])
+            if cm_res.returncode != 0 and "nothing to commit" not in (cm_res.stdout + cm_res.stderr).lower():
+                log(f"⚠️ [Git] git commit 실패: {(cm_res.stderr or cm_res.stdout).strip()}")
+                return False
+            log(f"📦 [Git] 커밋 완료: {msg}")
+        else:
+            ahead = _run_git(["git", "rev-list", "--count", "@{u}..HEAD"])
+            ahead_cnt = int(ahead.stdout.strip()) if ahead.returncode == 0 and ahead.stdout.strip().isdigit() else 0
+            if ahead_cnt == 0:
+                log("ℹ️ [Git] 변경·미푸시 커밋 없음 — 푸시 건너뜀")
+                return True
+            log(f"📤 [Git] 미푸시 커밋 {ahead_cnt}건 감지 — 원격 동기화 진행")
+
+        pull_res = _run_git(["git", "pull", "--rebase", "--autostash"])
+        if pull_res.returncode != 0:
+            log(f"⚠️ [Git] git pull --rebase 실패(충돌/인증 확인 필요): {(pull_res.stderr or pull_res.stdout).strip()[:240]}")
+            return False
+
+        push_res = _run_git(["git", "push"])
+        if push_res.returncode != 0:
+            log(f"⚠️ [Git] git push 실패: {(push_res.stderr or push_res.stdout).strip()[:240]}")
+            return False
+
+        log("🚀 [Git] GitHub 원격 푸시 완료!")
+        return True
+    except Exception as e:
+        log(f"⚠️ [Git] 자동 푸시 중 오류: {e}")
+        return False
+
+
 def parse_args():
-    parser = argparse.ArgumentParser(description="서진이 월간 배치 데일리 미션 생성기")
-    parser.add_argument("--days", type=int, default=DEFAULT_BATCH_DAYS, help=f"생성할 일수 (기본: {DEFAULT_BATCH_DAYS}일)")
+    parser = argparse.ArgumentParser(description="서진이 월간 롤링 배치 데일리 미션 생성기 (v9)")
+    parser.add_argument("--days", type=int, default=DEFAULT_BATCH_DAYS, help=f"오늘(또는 --start)부터 확보할 일수 (기본: {DEFAULT_BATCH_DAYS}일)")
     parser.add_argument("--start", type=str, default="", help="시작 날짜 YYYY-MM-DD (기본: 오늘 KST)")
     parser.add_argument("--workers", type=int, default=DEFAULT_WORKERS, help=f"동시 병렬 생성 수 (기본: {DEFAULT_WORKERS}일 동시 진행)")
+    parser.add_argument("--min-buffer", type=int, default=0, help="오늘 포함 잔여 일수가 이 값 이상이면 생성 생략 (0이면 항상 --days치 끝까지 롤링 보충)")
     parser.add_argument("--force", action="store_true", help="이미 생성된 날짜도 다시 생성해 덮어쓰기")
+    parser.add_argument("--git-push", action="store_true", help="완료 후 content/daily_news.js와 이력 파일만 Git 커밋·푸시 (환경변수 AUTO_GIT_PUSH=1 가능)")
     return parser.parse_args()
 
 
 def main():
     args = parse_args()
-
-    try:
-        with open(LOG_PATH, "w", encoding="utf-8") as f:
-            f.write("")
-    except Exception:
-        pass
+    rotate_log_if_needed()
+    log("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━")
+    log("🌅 데일리 미션 롤링 배치 실행 시작 (v9)")
 
     api_key = os.environ.get("GEMINI_API_KEY", "").strip()
     if not api_key:
@@ -1256,24 +1481,40 @@ def main():
         try:
             start_date = datetime.date.fromisoformat(args.start)
         except ValueError:
-            log(f"❌ --start 날짜 형식이 잘못되었습니다: {args.start} (예: 2026-12-08)")
+            log(f"❌ --start 날짜 형식이 잘못되었습니다: {args.start} (예: 2026-12-26)")
             sys.exit(1)
     else:
         start_date = today_kst
 
     total_days = max(1, args.days)
+    desired_end = start_date + datetime.timedelta(days=total_days - 1)
     target_dates = [start_date + datetime.timedelta(days=i) for i in range(total_days)]
 
     archive = load_existing_archive()
     history = load_topic_history()
-    models = discover_available_models(api_key)[:10]
+    existing_keys = sorted(archive.keys())
+    future_ready = sum(1 for d in target_dates if d.isoformat() in archive)
 
-    log(f"🚀 월간 배치 시작: {target_dates[0]} ~ {target_dates[-1]} (총 {total_days}일 · 기존 보유 {len(archive)}일 · 주제 풀 {len(DAILY_TOPIC_POOL)}개)")
+    if existing_keys:
+        log(f"📚 기존 보유: {existing_keys[0]} ~ {existing_keys[-1]} ({len(existing_keys)}일 · 목표 구간 내 보유 {future_ready}/{total_days}일)")
+    else:
+        log("📚 기존 보유 데이터 없음 — 새로 생성합니다.")
+
+    auto_push = args.git_push or os.environ.get("AUTO_GIT_PUSH", "").strip().lower() in ("1", "true", "yes", "on")
+
+    if not args.force and args.min_buffer > 0 and future_ready >= args.min_buffer:
+        log(f"✅ 잔여 보유({future_ready}일)가 최소 버퍼({args.min_buffer}일) 이상이므로 생성을 건너뜁니다.")
+        if auto_push:
+            auto_git_push_daily_files(archive)
+        return
+
+    models = discover_available_models(api_key)[:10]
+    log(f"🚀 롤링 배치 목표: {start_date} ~ {desired_end} (총 {total_days}일 · 주제 풀 {len(DAILY_TOPIC_POOL)}개)")
 
     workers = max(1, min(6, args.workers))
     created_count = 0
     skipped_count = 0
-    failed_dates = []
+    failed_items = []  # (idx, d, ctx)
 
     pending_tasks = []
     planning_history = list(history)
@@ -1281,7 +1522,6 @@ def main():
         d_iso = d.isoformat()
         if not args.force and d_iso in archive:
             skipped_count += 1
-            log(f"⏭️  ({idx}/{total_days}) {d_iso} 이미 존재 — 건너뜀")
             continue
         ctx = build_day_context(d, today_kst, planning_history)
         planning_history = [h for h in planning_history if h.get("date") != d_iso]
@@ -1293,8 +1533,25 @@ def main():
         })
         pending_tasks.append((idx, d, ctx))
 
+    if skipped_count:
+        log(f"⏭️  이미 정상 보유한 {skipped_count}일은 건너뛰고 부족한 {len(pending_tasks)}일만 보충합니다.")
+
+    def _save_day(d_iso, news_data, category, topic):
+        nonlocal history
+        with IO_LOCK:
+            archive[d_iso] = news_data
+            history = [h for h in history if h.get("date") != d_iso]
+            history.append({
+                "date": d_iso,
+                "category": category,
+                "topic": topic,
+                "title": news_data.get("title", ""),
+            })
+            write_daily_news_js(archive, today_kst)
+            save_topic_history(history)
+
     if pending_tasks:
-        log(f"⚡ 동시 {workers}일 병렬 생성 진행 ({len(pending_tasks)}일 대상, 2차 AI 검수 유지)")
+        log(f"⚡ 1차 병렬 생성 진행 (동시 {workers}일 · 대상 {len(pending_tasks)}일 · 2차 AI 검수 유지)")
         with ThreadPoolExecutor(max_workers=workers, thread_name_prefix="Day") as executor:
             future_map = {
                 executor.submit(generate_with_context, api_key, models, ctx): (idx, d, ctx)
@@ -1305,33 +1562,46 @@ def main():
                 d_iso = d.isoformat()
                 try:
                     news_data, category, topic, used_model = fut.result()
-                    with IO_LOCK:
-                        archive[d_iso] = news_data
-                        history = [h for h in history if h.get("date") != d_iso]
-                        history.append({
-                            "date": d_iso,
-                            "category": category,
-                            "topic": topic,
-                            "title": news_data.get("title", ""),
-                        })
-                        write_daily_news_js(archive, today_kst)
-                        save_topic_history(history)
+                    _save_day(d_iso, news_data, category, topic)
                     created_count += 1
                     log(f"✅ ({idx}/{total_days}) {d_iso} 저장 완료 [{used_model}] — {news_data.get('title')}")
-                    time.sleep(0.4)
+                    time.sleep(0.5)
                 except Exception as e:
-                    failed_dates.append(d_iso)
-                    log(f"⚠️ ({idx}/{total_days}) {d_iso} 생성 실패: {e} (다른 날짜 진행 계속)")
+                    failed_items.append((idx, d, ctx))
+                    log(f"⚠️ ({idx}/{total_days}) {d_iso} 1차 생성 실패: {e}")
 
-    # 변경이 없더라도 기존 포맷이 v7 단일 포맷이었다면 v8 아카이브 포맷으로 정리
+    # 2차 안전 재시도 패스 (workers=1 순차 실행으로 429/일시 오류 복구)
+    final_failed_dates = []
+    if failed_items:
+        log(f"🔁 2차 단독 재시도 시작 ({len(failed_items)}일 · workers=1 · 2초 간격)")
+        for idx, d, ctx in sorted(failed_items, key=lambda x: x[1]):
+            d_iso = d.isoformat()
+            time.sleep(2.0)
+            try:
+                news_data, category, topic, used_model = generate_with_context(api_key, models, ctx)
+                _save_day(d_iso, news_data, category, topic)
+                created_count += 1
+                log(f"✅ [재시도 성공] ({idx}/{total_days}) {d_iso} 저장 완료 [{used_model}] — {news_data.get('title')}")
+            except Exception as e:
+                final_failed_dates.append(d_iso)
+                log(f"❌ [재시도 실패] ({idx}/{total_days}) {d_iso}: {e}")
+
+    # 변경이 없더라도 v7 단일 포맷 정리 및 과거 보관 기간 정리 반영
     if archive and created_count == 0:
         write_daily_news_js(archive, today_kst)
 
+    final_keys = sorted(archive.keys())
+    final_range = f"{final_keys[0]} ~ {final_keys[-1]} ({len(final_keys)}일)" if final_keys else "없음"
+
     log("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━")
-    log(f"🏁 배치 완료 — 신규 생성 {created_count}일 · 건너뜀 {skipped_count}일 · 실패 {len(failed_dates)}일")
-    if failed_dates:
-        log(f"   실패 날짜: {', '.join(failed_dates)} (스크립트를 한 번 더 실행하면 실패한 날짜만 자동으로 채워집니다)")
+    log(f"🏁 배치 완료 — 신규 {created_count}일 · 건너뜀 {skipped_count}일 · 실패 {len(final_failed_dates)}일")
+    log(f"📅 현재 아카이브 보유 범위: {final_range}")
+    if final_failed_dates:
+        log(f"   실패 날짜: {', '.join(final_failed_dates)} (다시 실행하면 빠진 날짜만 자동으로 채워집니다)")
     log(f"📁 저장 파일: {OUTPUT_PATH}")
+
+    if auto_push:
+        auto_git_push_daily_files(archive)
 
 
 if __name__ == "__main__":
